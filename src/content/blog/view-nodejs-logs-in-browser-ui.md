@@ -8,7 +8,7 @@ tags: [logging, debugging, express, nestjs, nodejs]
 
 Add `import 'dev-log-monitor/auto'` as the first line of your app’s entry file. In development it captures every `console.log`, `info`, `warn`, `error` and `debug` call, saves each one to `.dev-log/` as JSON Lines, and serves a live, filterable log viewer at `http://localhost:3333`. When `NODE_ENV=production` it does nothing.
 
-This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and the limits of version 1.0.1 you should know about.
+This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.1.0 or later.
 
 ## Why look at dev logs in a browser?
 
@@ -35,10 +35,8 @@ Install it as a regular dependency, not a dev dependency. The import stays in yo
 
 ```js
 // server.mjs
-import { ready, expressContextMiddleware } from 'dev-log-monitor/auto'
+import { expressContextMiddleware } from 'dev-log-monitor/auto'
 import express from 'express'
-
-await ready // so startup logs are captured too
 
 const app = express()
 app.use(expressContextMiddleware())
@@ -58,7 +56,7 @@ app.use((err, req, res, next) => {
 app.listen(3012, () => console.log('API listening on http://localhost:3012'))
 ```
 
-On startup it prints `[dev-log] UI available at http://localhost:3333`, and your own `console` output still appears in the terminal as normal. `expressContextMiddleware()` gives each request a trace ID, returns it in an `X-Trace-Id` response header, and attaches it to every console call made while handling that request. The context comes from `AsyncLocalStorage`, so it survives `await`.
+On startup it prints `[dev-log] UI available at http://localhost:3333`, and your own `console` output still appears in the terminal as normal. Logs written while it’s still starting up are kept and stored once it’s ready, so there’s nothing to wait for. `expressContextMiddleware()` gives each request a trace ID, returns it in an `X-Trace-Id` response header, and attaches it to every console call made while handling that request. The context comes from `AsyncLocalStorage`, so it survives `await`.
 
 Requesting `/orders/42` produced this error entry (from the UI’s `/api/logs` endpoint, trimmed):
 
@@ -67,23 +65,22 @@ Requesting `/orders/42` produced this error entry (from the UI’s `/api/logs` e
   "level": "error",
   "message": "order 42 has no line items",
   "source": "console",
-  "traceId": "abf90c0f-6693-4d9a-bef9-a6cdda07436d",
+  "traceId": "b13d0689-9d7e-4068-9d11-2b5d60ba960b",
+  "caller": "server.mjs:16",
   "breadcrumbs": [
-    { "level": "info", "message": "fetching order", "msAgo": 0 }
+    { "level": "info", "message": "fetching order", "msAgo": 2 },
+    { "level": "warn", "message": "inventory service slow", "msAgo": 1 }
   ],
   "parsedStack": [
-    { "function": "anonymous", "file": "server.mjs", "line": 12, "isApp": true },
+    { "function": "anonymous", "file": "server.mjs", "line": 11, "isApp": true },
     { "function": "Layer.handleRequest", "file": "layer.js", "line": 169, "isApp": false }
   ]
 }
 ```
 
-The first stack frame is flagged as your code (`server.mjs:12`, the `throw`). The remaining framework frames are collapsed in the UI. Objects passed as the second argument to `console.log` are stored as structured metadata, so `{ id: '42' }` is searchable.
+`caller` is the line that logged the entry (the `console.error` in the error handler), and the breadcrumbs are the two lines the same request logged before failing. The first stack frame is flagged as your code (`server.mjs:11`, the `throw`). The remaining framework frames are collapsed in the UI. Objects passed as the second argument to `console.log` are stored as structured metadata, so `{ id: '42' }` is searchable.
 
-Two details in that file matter:
-
-- **Import from one entry point.** In 1.0.1, `dev-log-monitor` and `dev-log-monitor/auto` are separate bundles. Importing from both creates two loggers, and you’ll see `Port 3333 is in use. UI server not started.` at startup. `dev-log-monitor/auto` exports everything you need here (`ready`, `devLogger`, `expressContextMiddleware`, `DevLogContextInterceptor`, `wrapLogger`, `configureMasking`), so import it all from there. In TypeScript, that subpath needs `moduleResolution` set to `node16`, `nodenext` or `bundler`.
-- **`await ready`.** Setup is asynchronous, so console calls made before it finishes are printed but not captured. In CommonJS, where top-level `await` isn’t available, put your startup code in `ready.then(() => { ... })`.
+You can import from either `dev-log-monitor/auto` or `dev-log-monitor`, or both: they share one logger, so the integrations line up and only one server starts. The bare `import 'dev-log-monitor/auto'` is what turns everything on.
 
 ## Set it up in NestJS
 
@@ -91,21 +88,19 @@ Route Nest’s own logger through dev-log-monitor and add the context intercepto
 
 ```ts
 // main.ts
-import { ready, devLogger, DevLogContextInterceptor } from 'dev-log-monitor/auto';
+import { devLogger, DevLogContextInterceptor } from 'dev-log-monitor/auto';
 import { NestFactory } from '@nestjs/core';
-import type { NestInterceptor } from '@nestjs/common';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  await ready;
   const app = await NestFactory.create(AppModule, { logger: devLogger.nest() });
-  app.useGlobalInterceptors(new DevLogContextInterceptor() as unknown as NestInterceptor);
+  app.useGlobalInterceptors(new DevLogContextInterceptor());
   await app.listen(3000);
 }
 bootstrap();
 ```
 
-The cast is there because, with Nest 11, the interceptor’s declared return type (`Promise<unknown>`) doesn’t satisfy `NestInterceptor`, so `tsc` rejects it even without `strict`. It works at runtime: requests get an `X-Trace-Id` header as in Express.
+As with Express, each request gets an `X-Trace-Id` header, and every log line written while handling it, including inside your controllers and services, carries the same trace ID.
 
 In services, create a scoped logger so entries carry a context name:
 
@@ -149,6 +144,7 @@ Configuration is done with environment variables:
 | Variable | Default | What it does |
 |----------|---------|--------------|
 | `DEV_LOG_PORT` | `3333` | UI port |
+| `DEV_LOG_HOST` | `127.0.0.1` | Interface the UI listens on (this machine only by default) |
 | `DEV_LOG_DIR` | `.dev-log` | Where log files go |
 | `DEV_LOG_RETENTION` | `3` | Days of log files to keep |
 | `DEV_LOG_CONSOLE` | `true` | Print `devLogger`/Nest entries to the terminal |
@@ -156,14 +152,15 @@ Configuration is done with environment variables:
 | `DEV_LOG_STORAGE_LEVEL` | `debug` | Lowest level written to disk |
 | `DEV_LOG_DISABLE` | `false` | Turn it off entirely |
 
-Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by default at 50 MB per file and 100 MB in total. A small CLI ships with the package: run `npx dev-log status` to see files and sizes, and `npx dev-log clear` to delete them. It looks in `./.dev-log` in the current directory.
+Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by default at 50 MB per file and 100 MB in total. A small CLI ships with the package: run `npx dev-log status` to see files and sizes, and `npx dev-log clear` to delete them. It looks in `./.dev-log`, or in `DEV_LOG_DIR` if you’ve set it.
 
-## Limits to know in 1.0.1
+## Secrets and the UI
 
-- **Masking doesn’t cover `console` calls.** The package advertises automatic masking of passwords, tokens and card numbers. In 1.0.1 it is applied only to metadata from loggers wrapped with `wrapLogger()`. `console.log('login', { password })` and `devLogger` calls are stored as written, so don’t rely on masking to keep real secrets out of `.dev-log/`.
-- **The UI listens on all network interfaces, with no auth.** Other machines on your network can open it. On shared networks, set `DEV_LOG_DISABLE=true` or block the port.
-- **Some entries appear twice.** With the default `DEV_LOG_CONSOLE=true`, lines printed for `devLogger` and Nest are captured again as `console` entries. Set the source filter to NestJS or Node.js to hide the copies, or set `DEV_LOG_CONSOLE=false` if you don’t need those lines in the terminal.
-- **Caller locations are one frame off.** Each entry records a `file:line` caller, but it points at the code that called the function that logged, not at the logging line itself. For errors, the parsed stack trace is accurate. Breadcrumbs also skip the line logged immediately before the error: in the example above, the `inventory service slow` warning is missing.
+Two things matter once real data flows through your dev server.
+
+**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs and `Bearer` credentials. For a sensitive key, short values are replaced entirely, while longer ones keep their first and last two characters, so `hunter2` is stored as `hu***r2`. Pass `configureMasking({ fullMask: true })` to hide the whole value. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
+
+**The UI only listens on `127.0.0.1`.** It has no login and shows everything your app logs, so other machines can’t open it unless you set `DEV_LOG_HOST=0.0.0.0`. That’s useful when the app runs in a container you browse to from the host, but keep it on a trusted network.
 
 ## When to use something else
 
@@ -181,7 +178,7 @@ Not for `console` calls: they are captured and then printed as usual. Entries cr
 
 ### Can I use it with winston, pino or bunyan?
 
-Yes. Pass your logger to `wrapLogger(logger, 'winston')` (or `'pino'`, `'bunyan'`) and its output is forwarded to the UI as well. This is also the only path where masking applies in 1.0.1.
+Yes. Pass your logger to `wrapLogger(logger, 'winston')` (or `'pino'`, `'bunyan'`) and its output is forwarded to the UI as well, masked like everything else.
 
 ### How do I change the port?
 
