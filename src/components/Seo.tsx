@@ -1,12 +1,10 @@
 import { useEffect } from 'react'
-import type { Package, SiteData } from '../types'
-import { buildHomeMeta, buildPackageMeta, OG_IMAGE } from '../seo/meta'
+import { OG_IMAGE } from '../seo/meta'
 import type { PageMeta } from '../seo/meta'
 
 interface SeoProps {
-  packages: Package[]
-  site: SiteData
-  activePackage?: Package
+  /** Built by one of the builders in src/seo/meta.ts — the same object the prerender step uses. */
+  meta: PageMeta
 }
 
 function setMeta(selector: string, attr: 'name' | 'property', key: string, content: string) {
@@ -63,14 +61,10 @@ function apply(meta: PageMeta) {
   document.head.appendChild(script)
 }
 
-export function Seo({ packages, site, activePackage }: SeoProps) {
+export function Seo({ meta }: SeoProps) {
   useEffect(() => {
-    apply(
-      activePackage
-        ? buildPackageMeta(activePackage, site)
-        : buildHomeMeta(packages, site)
-    )
-  }, [packages, site, activePackage])
+    apply(meta)
+  }, [meta.canonical])
 
   return null
 }

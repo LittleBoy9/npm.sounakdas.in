@@ -6,7 +6,14 @@ import './index.css'
 import packagesData from './data/packages.json'
 import siteData from './data/site.json'
 import type { Package, SiteData } from './types'
-import { buildHomeMeta, buildNotFoundMeta, buildPackageMeta } from './seo/meta'
+import {
+  buildBlogIndexMeta,
+  buildHomeMeta,
+  buildNotFoundMeta,
+  buildPackageMeta,
+  buildPostMeta,
+} from './seo/meta'
+import { posts, findPost } from './blog/posts'
 import { renderHead } from './seo/head'
 
 const packages = packagesData as Package[]
@@ -26,6 +33,11 @@ export function routes(): Route[] {
       url: `/packages/${pkg.id}`,
       out: `packages/${pkg.id}/index.html`,
     })),
+    { url: '/blog', out: 'blog/index.html' },
+    ...posts.map((post) => ({
+      url: `/blog/${post.slug}`,
+      out: `blog/${post.slug}/index.html`,
+    })),
     { url: '/__not-found__', out: '404.html' },
   ]
 }
@@ -39,14 +51,22 @@ export function render(url: string): { body: string; head: string } {
     </StrictMode>
   )
 
-  let meta
-  if (url === '/') {
-    meta = buildHomeMeta(packages, site)
-  } else {
-    const id = url.replace('/packages/', '')
-    const pkg = packages.find((p) => p.id === id)
-    meta = pkg ? buildPackageMeta(pkg, site) : buildNotFoundMeta()
+  return { body, head: renderHead(metaFor(url)) }
+}
+
+function metaFor(url: string) {
+  if (url === '/') return buildHomeMeta(packages, site)
+  if (url === '/blog') return buildBlogIndexMeta(posts, site)
+
+  if (url.startsWith('/packages/')) {
+    const pkg = packages.find((p) => p.id === url.slice('/packages/'.length))
+    if (pkg) return buildPackageMeta(pkg, site)
   }
 
-  return { body, head: renderHead(meta) }
+  if (url.startsWith('/blog/')) {
+    const post = findPost(url.slice('/blog/'.length))
+    if (post) return buildPostMeta(post, packages, site)
+  }
+
+  return buildNotFoundMeta()
 }

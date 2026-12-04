@@ -1,4 +1,4 @@
-import type { Package, SiteData } from '../types'
+import type { Package, Post, SiteData } from '../types'
 import { faqs } from '../data/faqs'
 
 export const SITE_URL = 'https://npm.sounakdas.in'
@@ -150,6 +150,103 @@ export function buildPackageMeta(pkg: Package, site: SiteData): PageMeta {
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Packages', item: `${SITE_URL}/` },
             { '@type': 'ListItem', position: 2, name: pkg.name, item: canonical },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+const BLOG_TITLE = 'Blog · npm packages by Sounak Das'
+const BLOG_DESCRIPTION =
+  'Tutorials, guides, and deep dives on the open source npm packages by Sounak Das — how to use them, how they work, and why they were built.'
+
+function postSummaryNode(post: Post, site: SiteData) {
+  const url = `${SITE_URL}/blog/${post.slug}`
+  return {
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    url,
+    headline: post.title,
+    description: post.description,
+    datePublished: post.date,
+    dateModified: post.updated,
+    author: { '@id': `${SITE_URL}/#person`, name: site.author.name },
+  }
+}
+
+export function buildBlogIndexMeta(posts: Post[], site: SiteData): PageMeta {
+  const url = `${SITE_URL}/blog`
+  return {
+    title: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    canonical: url,
+    ogType: 'website',
+    imageAlt: 'npm.sounakdas.in blog — guides for open source npm packages',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Blog',
+          '@id': `${url}#blog`,
+          url,
+          name: BLOG_TITLE,
+          description: BLOG_DESCRIPTION,
+          inLanguage: 'en-US',
+          author: { '@id': `${SITE_URL}/#person` },
+          publisher: { '@id': `${SITE_URL}/#person` },
+          isPartOf: { '@id': `${SITE_URL}/#website` },
+          blogPost: posts.map((post) => postSummaryNode(post, site)),
+        },
+        personNode(site),
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${url}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Packages', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: url },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+export function buildPostMeta(post: Post, packages: Package[], site: SiteData): PageMeta {
+  const url = `${SITE_URL}/blog/${post.slug}`
+  const related = packages.filter((pkg) => post.packages.includes(pkg.id))
+
+  return {
+    title: `${post.title} · ${site.author.name}`,
+    description: post.description,
+    canonical: url,
+    ogType: 'article',
+    imageAlt: post.title,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          ...postSummaryNode(post, site),
+          mainEntityOfPage: url,
+          image: OG_IMAGE,
+          inLanguage: 'en-US',
+          keywords: post.tags.join(', '),
+          timeRequired: `PT${post.readingMinutes}M`,
+          publisher: { '@id': `${SITE_URL}/#person` },
+          isPartOf: { '@id': `${SITE_URL}/blog#blog` },
+          about: related.map((pkg) => ({ '@id': `${SITE_URL}/packages/${pkg.id}` })),
+        },
+        ...related.map((pkg) => packageNode(pkg, `${SITE_URL}/packages/${pkg.id}`)),
+        personNode(site),
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${url}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Packages', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+            { '@type': 'ListItem', position: 3, name: post.title, item: url },
           ],
         },
       ],

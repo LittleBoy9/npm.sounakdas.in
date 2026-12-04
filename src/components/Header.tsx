@@ -16,6 +16,7 @@ export function Header({ site }: HeaderProps) {
         </Link>
         <nav className="header-nav">
           <Link to="/#packages" className="nav-link">Packages</Link>
+          <Link to="/blog" className="nav-link">Blog</Link>
           <a href={site.author.website} target="_blank" rel="noopener noreferrer" className="nav-link">
             Portfolio
           </a>

@@ -6,6 +6,8 @@ import { AboutStrip } from '../components/AboutStrip'
 import { CategoriesSection } from '../components/CategoriesSection'
 import { PackageGrid } from '../components/PackageGrid'
 import { FaqSection } from '../components/FaqSection'
+import { LatestPosts } from '../components/LatestPosts'
+import { buildHomeMeta } from '../seo/meta'
 import type { Package, SiteData } from '../types'
 
 interface HomePageProps {
@@ -27,12 +29,13 @@ export function HomePage({ packages, site }: HomePageProps) {
 
   return (
     <>
-      <Seo packages={packages} site={site} />
+      <Seo meta={buildHomeMeta(packages, site)} />
       <main>
         <HeroScene packages={packages} site={site} />
         <AboutStrip site={site} />
         <CategoriesSection />
         <PackageGrid packages={packages} />
+        <LatestPosts />
         <FaqSection />
       </main>
     </>

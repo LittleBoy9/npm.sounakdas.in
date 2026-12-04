@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { execFileSync } from 'child_process'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { loadPosts } from './lib/posts.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -81,7 +82,7 @@ const SITE_URL = 'https://npm.sounakdas.in'
  * own publish date rather than today's — a sitemap where every URL claims to have
  * changed today is a spam signal, not a freshness one.
  */
-function buildSitemap(packages, today) {
+function buildSitemap(packages, posts, today) {
   const url = (loc, lastmod, priority, changefreq) =>
     `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
     `    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
@@ -91,6 +92,14 @@ function buildSitemap(packages, today) {
     ...packages.map((pkg) =>
       url(`${SITE_URL}/packages/${pkg.id}`, pkg.publishedAt, '0.8', 'monthly')
     ),
+    ...(posts.length
+      ? [
+          url(`${SITE_URL}/blog`, posts[0].updated, '0.7', 'weekly'),
+          ...posts.map((post) =>
+            url(`${SITE_URL}/blog/${post.slug}`, post.updated, '0.7', 'monthly')
+          ),
+        ]
+      : []),
   ]
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -102,7 +111,7 @@ function buildSitemap(packages, today) {
  * https://llmstxt.org/ — a plain-text summary for answer engines that never
  * execute JavaScript. Cheap to emit and kept exact by regenerating it here.
  */
-function buildLlmsTxt(packages, site, today) {
+function buildLlmsTxt(packages, posts, site, today) {
   const lines = [
     `# npm.sounakdas.in`,
     ``,
@@ -127,6 +136,13 @@ function buildLlmsTxt(packages, site, today) {
         `Install with \`npm install ${pkg.name}\`. ` +
         `Tags: ${pkg.tags.join(', ')}. Source: ${pkg.github}`
     )
+  }
+
+  if (posts.length) {
+    lines.push(``, `## Blog (${posts.length})`, ``)
+    for (const post of posts) {
+      lines.push(`- [${post.title}](${SITE_URL}/blog/${post.slug}): ${post.description} Published ${post.date}.`)
+    }
   }
 
   lines.push(``, `## Optional`, ``, `- [npm profile](${site.author.npm})`, ``)
@@ -189,11 +205,14 @@ async function main() {
   site.meta.verifiedAt = today
   writeFileSync(sitePath, JSON.stringify(site, null, 2) + '\n')
 
-  writeFileSync(sitemapPath, buildSitemap(updated, today))
-  console.log(`  → sitemap.xml       ${updated.length + 1} URLs`)
+  const posts = loadPosts(root)
+  const sitemapCount = updated.length + 1 + (posts.length ? posts.length + 1 : 0)
 
-  writeFileSync(join(root, 'public/llms.txt'), buildLlmsTxt(updated, site, today))
-  console.log(`  → llms.txt          ${updated.length} packages`)
+  writeFileSync(sitemapPath, buildSitemap(updated, posts, today))
+  console.log(`  → sitemap.xml       ${sitemapCount} URLs`)
+
+  writeFileSync(join(root, 'public/llms.txt'), buildLlmsTxt(updated, posts, site, today))
+  console.log(`  → llms.txt          ${updated.length} packages, ${posts.length} posts`)
 
   syncOgImage(updated.length)
 

@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom'
-import { Seo } from './components/Seo'
 import { GoogleAnalytics } from './components/GoogleAnalytics'
 import { ScrollToTop } from './components/ScrollToTop'
 import { Header } from './components/Header'
@@ -7,6 +6,8 @@ import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
 import { PackagePage } from './pages/PackagePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { BlogIndexPage } from './pages/BlogIndexPage'
+import { BlogPostPage } from './pages/BlogPostPage'
 import packagesData from './data/packages.json'
 import siteData from './data/site.json'
 import type { Package, SiteData } from './types'
@@ -31,6 +32,11 @@ function App() {
         <Route
           path="/packages/:id"
           element={<PackagePage packages={packages} site={site} />}
+        />
+        <Route path="/blog" element={<BlogIndexPage site={site} />} />
+        <Route
+          path="/blog/:slug"
+          element={<BlogPostPage packages={packages} site={site} />}
         />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

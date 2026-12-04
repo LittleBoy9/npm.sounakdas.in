@@ -1,0 +1,46 @@
+.latest-posts {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2rem 2rem 1rem;
+}
+
+.latest-posts-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.latest-posts-title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.latest-posts-all {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.latest-posts-all:hover {
+  color: var(--accent-dark);
+}
+
+.latest-posts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .latest-posts {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .latest-posts-grid {
+    grid-template-columns: 1fr;
+  }
+}

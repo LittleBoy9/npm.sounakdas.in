@@ -55,18 +55,48 @@ Hand-written copy that names specific packages (not driven by `packages.json`):
 3. Add the package name to the right category in `src/components/CategoriesSection.tsx`, and consider a FAQ entry in `src/data/faqs.ts`.
 4. Run `bun run sync` to populate real download counts and regenerate sitemap / llms.txt / OG count. The package page route is picked up automatically by `routes()`.
 
+## Blog
+Package-focused posts (tutorials, comparisons, "why I built X"). General tech writing belongs on sounakdas.in/blog, not here — don't publish the same post on both.
+
+Posts are markdown files: `src/content/blog/<slug>.md`. The file name is the URL slug (`/blog/<slug>`), lowercase-kebab-case. Front matter is a tiny YAML subset (`key: value`, `"quoted"`, `[a, b]` lists) parsed by `scripts/lib/posts.js`, which fails the build on anything it can't read:
+
+```markdown
+---
+title: "How to Do X with package-name"
+description: "One or two sentences — used as meta description, card text and lead paragraph."
+date: 2026-12-04
+updated: 2026-12-20        # optional; drives dateModified + sitemap lastmod
+packages: [package-name]   # ids from packages.json — links the post from those package pages
+tags: [tag1, tag2]
+draft: true                # optional; excluded from build, sitemap and llms.txt
+---
+```
+
+How it is wired:
+- A Vite plugin in `vite.config.ts` compiles each `.md` to HTML at build time (`marked`, devDependency) — no markdown parser ships to the browser. It adds heading ids/anchors and collects h2s for the table of contents (shown when a post has 3+ h2s).
+- `src/blog/posts.ts` loads them with `import.meta.glob` (eager — every post's HTML is in the main bundle; revisit with per-post lazy loading if the blog grows large).
+- `routes()` prerenders `/blog` and every post; `buildBlogIndexMeta` / `buildPostMeta` in `meta.ts` emit `Blog` / `BlogPosting` JSON-LD (post `about` → the package's `SoftwareSourceCode`).
+- `bun run sync` adds posts to `sitemap.xml` and `llms.txt` (via the same `scripts/lib/posts.js`).
+- Posts show on `/blog`, in "From the blog" on the home page (latest 3), and in "Guides & articles" on each listed package's page.
+
+Writing guidance: title the post as the question people search; answer it in the first two sentences (answer engines quote the opening); use question-style h2/h3s in a closing FAQ; link to `/packages/<id>`. Verify every command and output against the real package before publishing.
+
 ## Routing & structure
-React Router v7 (`react-router-dom`). Routes are declared in `src/App.tsx`: `/` → `HomePage`, `/packages/:id` → `PackagePage`, `*` → `NotFoundPage`. `main.tsx` wraps the app in `BrowserRouter`; `entry-server.tsx` renders it in a `MemoryRouter` for prerendering.
+React Router v7 (`react-router-dom`). Routes are declared in `src/App.tsx`: `/` → `HomePage`, `/packages/:id` → `PackagePage`, `/blog` → `BlogIndexPage`, `/blog/:slug` → `BlogPostPage`, `*` → `NotFoundPage`. `main.tsx` wraps the app in `BrowserRouter`; `entry-server.tsx` renders it in a `MemoryRouter` for prerendering.
 
 ```
 src/
   App.tsx                    — layout (Header/Footer) + routes; reads both JSON data files
   main.tsx                   — client entry (createRoot)
   entry-server.tsx           — render() + routes() for the prerender step
-  types.ts                   — Package, SiteData
+  types.ts                   — Package, Post, SiteData
+  blog/posts.ts              — loads compiled posts; findPost, postsForPackage, formatDate
+  content/blog/*.md          — blog posts
   pages/
-    HomePage.tsx             — Hero → About → Categories → PackageGrid → FAQ; handles /#packages scroll
-    PackagePage.tsx / .css   — per-package detail page (copy-to-clipboard install, links, stats)
+    HomePage.tsx             — Hero → About → Categories → PackageGrid → LatestPosts → FAQ
+    PackagePage.tsx / .css   — per-package detail page (install, links, stats, related posts)
+    BlogIndexPage.tsx        — /blog (styles in BlogPage.css)
+    BlogPostPage.tsx         — /blog/:slug: header, TOC, prose, related package cards
     NotFoundPage.tsx         — reuses PackagePage.css
   components/
     Header.tsx / .css        — sticky nav
@@ -76,11 +106,17 @@ src/
     PackageGrid.tsx / .css   — tag-filterable grid; cards link to /packages/:id
     FaqSection.tsx / .css    — <details> accordion from data/faqs.ts
     Footer.tsx / .css        — footer with verifiedAt
-    Seo.tsx                  — applies PageMeta to <head> on client navigation
+    PostCard.tsx / .css      — blog post card (blog index + home)
+    LatestPosts.tsx / .css   — home "From the blog" section; renders nothing with no posts
+    Seo.tsx                  — takes a prebuilt PageMeta; applies it to <head> on client navigation
     GoogleAnalytics.tsx      — optional GA4 loader
-    ScrollToTop.tsx          — scrolls to top on pathname change
+    ScrollToTop.tsx          — on navigation, scrolls to the #hash target if present, else to top
   seo/
-    meta.ts                  — PageMeta builders (home, package, 404) — single source of truth
+    meta.ts                  — PageMeta builders (home, package, blog index, post, 404) — single source of truth
+scripts/
+  sync-packages.js           — npm sync + sitemap/llms.txt/OG generation
+  prerender.js               — writes static HTML per route
+  lib/posts.js               — front-matter parser/validator shared by vite.config.ts and sync
     head.ts                  — serializes PageMeta to static head tags for prerender
 ```
 
@@ -113,7 +149,8 @@ Never hand-edit head tags in `index.html` or in `dist/` — change `meta.ts`.
 1. `vite build` → client bundle + `dist/index.html` template
 2. `vite build --ssr src/entry-server.tsx` → `.ssr-build/` (gitignored, deleted after)
 3. `scripts/prerender.js` → renders every route to static HTML:
-   `dist/index.html`, `dist/packages/<id>/index.html`, `dist/404.html`
+   `dist/index.html`, `dist/packages/<id>/index.html`, `dist/blog/index.html`,
+   `dist/blog/<slug>/index.html`, `dist/404.html`
 
 `main.tsx` uses `createRoot`, not `hydrateRoot` — the prerendered markup is for
 crawlers, and React re-renders it on the client. That is deliberate: the
@@ -121,8 +158,8 @@ prerender step strips Framer Motion's `initial` (`opacity:0`) state so the stati
 HTML is readable without JS, which would otherwise cause a hydration mismatch.
 
 **Generated by `bun run sync` — do not hand-edit:**
-- `public/sitemap.xml` — rebuilt from `packages.json`, so it can never drift
-- `public/llms.txt` — plain-text package summary for answer engines
+- `public/sitemap.xml` — rebuilt from `packages.json` + blog posts, so it can never drift
+- `public/llms.txt` — plain-text package + post summary for answer engines
 - `public/og.png` — the real social card. **OG images must be PNG**; SVG is
   rejected by X, LinkedIn, Facebook, Slack, and Discord. Regenerated from
   `og.svg` via `rsvg-convert` when available, otherwise the committed PNG is kept
@@ -130,7 +167,8 @@ HTML is readable without JS, which would otherwise cause a hydration mismatch.
 
 Structured data: `Person` + `WebSite` + `CollectionPage` + `ItemList` of
 `SoftwareSourceCode` (with `InteractionCounter` download stats) + `FAQPage` on
-the home page; `SoftwareSourceCode` + `BreadcrumbList` on each package page.
+the home page; `SoftwareSourceCode` + `BreadcrumbList` on each package page;
+`Blog` on `/blog`; `BlogPosting` + related `SoftwareSourceCode` + `BreadcrumbList` on each post.
 FAQ copy lives in `src/data/faqs.ts` and feeds both the rendered accordion and
 the `FAQPage` schema — edit it in one place.
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Seo } from '../components/Seo'
+import { buildPackageMeta } from '../seo/meta'
+import { formatDate, postsForPackage } from '../blog/posts'
 import type { Package, SiteData } from '../types'
 import './PackagePage.css'
 
@@ -38,9 +40,11 @@ export function PackagePage({ packages, site }: PackagePageProps) {
     )
   }
 
+  const guides = postsForPackage(pkg.id)
+
   return (
     <>
-      <Seo packages={packages} site={site} activePackage={pkg} />
+      <Seo meta={buildPackageMeta(pkg, site)} />
       <main className="package-page" style={{ '--pkg-color': pkg.color } as React.CSSProperties}>
         <div className="package-page-inner">
           <Link to="/" className="back-link">
@@ -157,6 +161,24 @@ export function PackagePage({ packages, site }: PackagePageProps) {
               </a>
             )}
           </div>
+
+          {guides.length > 0 && (
+            <section className="package-page-guides" aria-labelledby="guides-heading">
+              <h2 id="guides-heading" className="package-page-guides-title">Guides &amp; articles</h2>
+              <ul>
+                {guides.map((post) => (
+                  <li key={post.slug}>
+                    <Link to={`/blog/${post.slug}`} className="package-page-guide">
+                      <span className="package-page-guide-title">{post.title}</span>
+                      <span className="package-page-guide-meta">
+                        {formatDate(post.date)} · {post.readingMinutes} min read
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </main>
     </>
