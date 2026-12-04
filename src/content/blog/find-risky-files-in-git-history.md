@@ -151,6 +151,58 @@ If you want the report without failing the job, append `|| true` to the `run` li
 
 For a report to read in a browser, `--format html` writes a self-contained HTML file to your system temp directory and opens it. It includes a treemap of the hotspots. That is for your laptop, not for CI.
 
+## Check a pull request before you merge it
+
+The same history can score a branch. From the branch you’re working on, run:
+
+```bash
+npx git-vision diff main
+```
+
+It looks at the files your branch changes compared with `main` and flags the risky ones: hotspot files, files with a single owner, files whose usual partners (from the coupling analysis) are missing from the change, very large edits, and branches that touch more than 20 files. The result is a 0–100 risk score with a level from `low` to `critical`. On the test repository from earlier, a three-commit branch touching the two busiest files came out like this (trimmed):
+
+```text
+  PR RISK ANALYSIS
+
+╭────────────────────────╮
+│ Risk: 77/100  CRITICAL │
+│ Analyzing main...HEAD  │
+│ 2 files · +6/-0 lines  │
+╰────────────────────────╯
+
+  2 hotspots hit · 2 bus-factor risks
+
+  Risks:
+  !! Bus factor 1 — Alice owns 100%
+  !! Hotspot file (risk score 100/100, changed 9 times)
+```
+
+You can also compare two branches directly with `npx git-vision diff main..feature`. Like the full report, `diff` **exits with code 1 when the risk is critical**, and `--format json` gives you the same data for scripts.
+
+To run it on every pull request, the repository ships a GitHub Action that posts the result as a PR comment and updates it on each push:
+
+```yaml
+# .github/workflows/pr-risk.yml
+name: PR risk
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  pull-requests: write
+jobs:
+  git-vision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history
+      - uses: LittleBoy9/git-vision@v2
+        with:
+          base-branch: main
+```
+
+The action fails the check on a critical score by default; set `fail-on-critical: "false"` to keep it informational. Use git-vision 2.0.4 or later for `diff`. Earlier versions printed an empty report, and couldn’t find the base branch in a pull request checkout, where only `origin/main` exists.
+
 ## Tune it with a config file (optional)
 
 `npx git-vision init` looks at your project (Node.js, Next.js, Python, Go, Rust, Java, Ruby or PHP), then writes a `.gitvisionrc.json` with matching ignore patterns. You can also write one by hand:
@@ -165,7 +217,7 @@ For a report to read in a browser, `--format html` writes a self-contained HTML 
 }
 ```
 
-`ignore` and `thresholds` in the file are respected. Pass `--top` and `--format` as flags, though. In v2.0.2 the CLI’s own defaults for those two take precedence over the config file.
+You can also set `top` and `format` there. Flags on the command line override anything in the file. (In versions before 2.0.3, `top` and `format` in the file were ignored, so upgrade if they don’t seem to apply.)
 
 There is also a `monorepo` subcommand (or `--workspace`) that finds npm, yarn, pnpm and lerna workspaces and scores each package separately. There is a `remote <owner/repo>` command that does a blobless clone into a temp folder, analyses it, and deletes it. For very large repositories, cloning normally and pointing `--path` at it is more dependable.
 
