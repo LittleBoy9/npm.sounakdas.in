@@ -5,7 +5,7 @@ import App from './App'
 import './index.css'
 import packagesData from './data/packages.json'
 import siteData from './data/site.json'
-import type { Package, SiteData } from './types'
+import type { Package, PostBody, SiteData } from './types'
 import {
   buildBlogIndexMeta,
   buildHomeMeta,
@@ -13,8 +13,13 @@ import {
   buildPackageMeta,
   buildPostMeta,
 } from './seo/meta'
-import { posts, findPost } from './blog/posts'
+import { posts, findPost, registerPostBodies } from './blog/posts'
 import { renderHead } from './seo/head'
+
+// renderToString is synchronous, so every post body must be available up front.
+registerPostBodies(
+  import.meta.glob<PostBody>('./content/blog/*.md', { import: 'default', eager: true })
+)
 
 const packages = packagesData as Package[]
 const site = siteData as SiteData

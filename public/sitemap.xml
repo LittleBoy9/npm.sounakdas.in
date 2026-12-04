@@ -85,7 +85,67 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/animated-charts-in-react</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/capture-console-errors-failed-requests-bug-reports</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/colored-log-levels-nodejs-console</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/find-risky-files-in-git-history</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/fuzzy-search-autocomplete-javascript</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://npm.sounakdas.in/blog/generate-changelog-from-git-commits</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/react-skeleton-loader-without-separate-components</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/responsive-masonry-layout-react</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/view-nodejs-logs-in-browser-ui</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

@@ -73,8 +73,9 @@ draft: true                # optional; excluded from build, sitemap and llms.txt
 ```
 
 How it is wired:
-- A Vite plugin in `vite.config.ts` compiles each `.md` to HTML at build time (`marked`, devDependency) — no markdown parser ships to the browser. It adds heading ids/anchors and collects h2s for the table of contents (shown when a post has 3+ h2s).
-- `src/blog/posts.ts` loads them with `import.meta.glob` (eager — every post's HTML is in the main bundle; revisit with per-post lazy loading if the blog grows large).
+- A Vite plugin in `vite.config.ts` compiles each `.md` at build time (`marked`, devDependency) — no markdown parser ships to the browser. It adds heading ids/anchors and collects h2s for the table of contents (shown when a post has 3+ h2s). Each post is two modules: `post.md?meta` (front matter, eager) and `post.md` (`{ html, headings }`, its own code-split chunk), so the main bundle doesn't grow with the blog.
+- `src/blog/posts.ts` exposes `posts` (metadata) plus `getPostBody` / `loadPostBody`. On a direct visit to `/blog/<slug>`, `main.tsx` loads that body *before* `createRoot` (otherwise React would replace the prerendered article with an empty one); on client-side navigation `BlogPostPage` loads it. `entry-server.tsx` registers every body eagerly for `renderToString`.
+- Drafts get no route, no sitemap/llms.txt entry, and in production builds an empty body chunk — a draft's text never ships.
 - `routes()` prerenders `/blog` and every post; `buildBlogIndexMeta` / `buildPostMeta` in `meta.ts` emit `Blog` / `BlogPosting` JSON-LD (post `about` → the package's `SoftwareSourceCode`).
 - `bun run sync` adds posts to `sitemap.xml` and `llms.txt` (via the same `scripts/lib/posts.js`).
 - Posts show on `/blog`, in "From the blog" on the home page (latest 3), and in "Guides & articles" on each listed package's page.

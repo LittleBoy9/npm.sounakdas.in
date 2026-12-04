@@ -14,18 +14,37 @@ function slugify(text: string): string {
 }
 
 /**
- * Compiles src/content/blog/*.md into `{ ...frontMatter, html, headings }` modules at
- * build time, so no markdown parser ships to the browser. Used by both the client
- * and SSR builds, so prerendered and client-rendered posts are identical.
+ * Compiles src/content/blog/*.md at build time, so no markdown parser ships to the
+ * browser. Each post is exposed as two modules:
+ *   `post.md?meta` → front matter only (small; loaded eagerly for lists and SEO)
+ *   `post.md`      → `{ html, headings }` (code-split; loaded per post page)
+ * Used by both the client and SSR builds, so prerendered and client output match.
  */
 function blogPosts(): Plugin {
+  let isBuild = false
+
   return {
     name: 'blog-posts',
     enforce: 'pre',
+    configResolved(config) {
+      isBuild = config.command === 'build'
+    },
     transform(source, id) {
-      if (!id.endsWith('.md')) return null
+      const [file, query = ''] = id.split('?')
+      if (!file.endsWith('.md')) return null
 
-      const { body, ...meta } = parsePost(source, id)
+      const { body, ...meta } = parsePost(source, file)
+
+      if (query === 'meta') {
+        return { code: `export default ${JSON.stringify(meta)}`, map: null }
+      }
+
+      // Drafts are filtered out of every route, but their body chunk would still be
+      // emitted — so in production builds, never ship a draft's text.
+      if (meta.draft && isBuild) {
+        return { code: `export default ${JSON.stringify({ html: '', headings: [] })}`, map: null }
+      }
+
       const headings: { id: string; text: string }[] = []
 
       const marked = new Marked({
@@ -51,7 +70,7 @@ function blogPosts(): Plugin {
       })
 
       const html = marked.parse(body, { async: false })
-      return { code: `export default ${JSON.stringify({ ...meta, html, headings })}`, map: null }
+      return { code: `export default ${JSON.stringify({ html, headings })}`, map: null }
     },
   }
 }

@@ -338,3 +338,7 @@
     border-radius: 10px;
   }
 }
+
+.blog-prose-loading {
+  min-height: 60vh;
+}

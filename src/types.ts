@@ -15,7 +15,7 @@ export interface Package {
   icon: string
 }
 
-/** A blog post, compiled from src/content/blog/<slug>.md by the plugin in vite.config.ts. */
+/** Blog post metadata, from the front matter of src/content/blog/<slug>.md (see vite.config.ts). */
 export interface Post {
   slug: string
   title: string
@@ -29,6 +29,10 @@ export interface Post {
   tags: string[]
   readingMinutes: number
   draft: boolean
+}
+
+/** A post's rendered content — code-split from its metadata, loaded per post page. */
+export interface PostBody {
   html: string
   /** h2 headings, for the table of contents */
   headings: { id: string; text: string }[]

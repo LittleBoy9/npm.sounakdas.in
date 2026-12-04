@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Seo } from '../components/Seo'
 import { NotFoundPage } from './NotFoundPage'
-import { findPost, formatDate } from '../blog/posts'
+import { findPost, formatDate, getPostBody, loadPostBody } from '../blog/posts'
 import { buildPostMeta } from '../seo/meta'
 import type { Package, SiteData } from '../types'
 import './BlogPage.css'
@@ -14,8 +15,22 @@ interface BlogPostPageProps {
 export function BlogPostPage({ packages, site }: BlogPostPageProps) {
   const { slug } = useParams<{ slug: string }>()
   const post = findPost(slug)
+  const [, bodyLoaded] = useState(0)
+
+  // On a direct visit, main.tsx loads the body before the first render. On
+  // client-side navigation, fetch it here and re-render once it arrives.
+  useEffect(() => {
+    if (!post || getPostBody(post.slug)) return
+    let active = true
+    loadPostBody(post.slug).then(() => active && bodyLoaded((n) => n + 1))
+    return () => {
+      active = false
+    }
+  }, [post])
 
   if (!post) return <NotFoundPage />
+
+  const body = getPostBody(post.slug)
 
   const related = packages.filter((pkg) => post.packages.includes(pkg.id))
 
@@ -48,11 +63,11 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
             </div>
           </header>
 
-          {post.headings.length > 2 && (
+          {body && body.headings.length > 2 && (
             <nav className="blog-toc" aria-label="On this page">
               <span className="blog-toc-label">On this page</span>
               <ol>
-                {post.headings.map((h) => (
+                {body.headings.map((h) => (
                   <li key={h.id}>
                     <a href={`#${h.id}`}>{h.text}</a>
                   </li>
@@ -61,7 +76,11 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
             </nav>
           )}
 
-          <div className="blog-prose" dangerouslySetInnerHTML={{ __html: post.html }} />
+          {body ? (
+            <div className="blog-prose" dangerouslySetInnerHTML={{ __html: body.html }} />
+          ) : (
+            <div className="blog-prose blog-prose-loading" aria-busy="true" />
+          )}
 
           {related.length > 0 && (
             <aside className="blog-related" aria-label="Packages in this post">
