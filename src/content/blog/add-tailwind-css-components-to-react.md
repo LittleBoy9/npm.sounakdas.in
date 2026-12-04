@@ -1,14 +1,14 @@
 ---
 title: "How to Add Ready-Made Tailwind CSS Components to a React App"
-description: "Set up onyxkit in a Tailwind CSS 3 project: the config it needs, the token stylesheet, theming with CSS variables, light mode and Next.js."
+description: "Set up onyxkit in a Tailwind CSS 3 project: the preset and content glob it needs, the token stylesheet, theming with CSS variables, light mode and Next.js."
 date: 2026-12-04
 packages: [onyxkit]
 tags: [react, tailwindcss, ui-components, theming, nextjs]
 ---
 
-Install `onyxkit`, add its `onyx-*` design tokens and its files to your Tailwind CSS 3 config, and import `onyxkit/styles` once at your app entry. After that, `import { Button, Card, Dialog } from 'onyxkit'` gives you styled, typed React components whose styling is plain Tailwind class strings, with no CSS-in-JS runtime.
+Install `onyxkit`, add its Tailwind preset and its files to your Tailwind CSS 3 config, and import `onyxkit/styles` once at your app entry. After that, `import { Button, Card, Dialog } from 'onyxkit'` gives you styled, typed React components whose styling is plain Tailwind class strings, with no CSS-in-JS runtime.
 
-The Tailwind config step is the one that trips people up. If you skip it, the components render with almost no styling and nothing warns you. This guide covers it in full, then moves on to using, restyling and theming the components.
+The Tailwind config step is the one that trips people up. If you get it wrong, the components render with almost no styling and nothing warns you. This guide covers it in full, then moves on to using, restyling and theming the components.
 
 ## What onyxkit is
 
@@ -40,62 +40,28 @@ npm install onyxkit
 The components use utilities such as `bg-onyx-surface`, `text-onyx-text-primary`, `rounded-onyx-lg`, `shadow-onyx-overlay` and `duration-onyx-fast`. Tailwind only generates a class if two things are true:
 
 1. It finds the class name in a file it scans, which is what `content` is for.
-2. The name maps to something in your theme. `onyx-accent` is not a Tailwind default colour, so you have to define it.
+2. The name maps to something in your theme. `onyx-accent` is not a Tailwind default colour, so something has to define it.
 
-Pointing `content` at the package covers the first point but not the second. With `content` alone, Tailwind emits none of the `onyx-*` utilities and the components come out unstyled. onyxkit 0.2.1 doesn’t ship a Tailwind preset, so add the theme extension yourself:
+onyxkit ships a preset that covers the second point, so your config needs both pieces:
 
 ```js
 // tailwind.config.js
-const token = (name) =>
-  `color-mix(in srgb, var(--onyx-${name}) calc(<alpha-value> * 100%), transparent)`;
-
-const colors = [
-  'ink', 'surface', 'surface-elevated', 'surface-2', 'surface-3',
-  'text-primary', 'text-secondary', 'text-muted', 'text-placeholder',
-  'accent', 'accent-hover', 'accent-active', 'accent-secondary', 'accent-ink',
-  'danger', 'success', 'warning', 'info',
-  'border', 'border-strong', 'border-subtle', 'border-focus', 'ring',
-  'overlay', 'overlay-strong', 'overlay-heavy',
-];
+import onyxkit from 'onyxkit/tailwind-preset';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+  presets: [onyxkit],
   content: [
     './index.html',
     './src/**/*.{ts,tsx}',
-    './node_modules/onyxkit/dist/esm/**/*.js',
+    './node_modules/onyxkit/dist/**/*.js',
   ],
-  theme: {
-    extend: {
-      colors: Object.fromEntries(colors.map((c) => [`onyx-${c}`, token(c)])),
-      borderRadius: {
-        onyx: 'var(--onyx-radius)',
-        'onyx-xs': 'var(--onyx-radius-xs)',
-        'onyx-sm': 'var(--onyx-radius-sm)',
-        'onyx-md': 'var(--onyx-radius-md)',
-        'onyx-lg': 'var(--onyx-radius-lg)',
-        'onyx-xl': 'var(--onyx-radius-xl)',
-        'onyx-full': 'var(--onyx-radius-full)',
-      },
-      boxShadow: {
-        'onyx-surface': 'var(--onyx-shadow-surface)',
-        'onyx-overlay': 'var(--onyx-shadow-overlay)',
-        'onyx-field': 'var(--onyx-shadow-field)',
-      },
-      opacity: {
-        'onyx-disabled': 'var(--onyx-disabled-opacity)',
-      },
-      transitionDuration: {
-        'onyx-fast': 'var(--onyx-transition-fast)',
-        'onyx-base': 'var(--onyx-transition-base)',
-        'onyx-slow': 'var(--onyx-transition-slow)',
-      },
-    },
-  },
 };
 ```
 
-These are the same token aliases onyxkit uses in its own Tailwind config. Built against the library’s files, this config produces byte-for-byte the same CSS as the library’s own config. If your config is CommonJS, swap `export default` for `module.exports =`.
+If you leave out the preset, Tailwind finds the class names in onyxkit’s files but has nothing to map them to, so it generates none of the `onyx-*` utilities and the components come out unstyled. If you leave out the `node_modules` glob, Tailwind never sees the classes at all. The preset is the same token config onyxkit builds itself against, so your output matches the library’s.
+
+In a CommonJS config, use `presets: [require('onyxkit/tailwind-preset')]`. The preset ships with onyxkit 0.2.2 and later. On an older version, upgrade first.
 
 ## Step 3: Import the tokens
 
@@ -241,7 +207,7 @@ The package declares Tailwind `^3.0.0` as its peer, and the setup in this guide 
 
 ### Why do my onyxkit components look unstyled?
 
-Almost always, the Tailwind config is missing the `onyx-*` theme extension from Step 2, or the `content` glob doesn’t reach `node_modules/onyxkit`. Also check that `onyxkit/styles` is imported, since without it every `var(--onyx-*)` is undefined.
+Almost always, the Tailwind config is missing `presets: [onyxkit]` from Step 2, or the `content` glob doesn’t reach `node_modules/onyxkit`. Also check that `onyxkit/styles` is imported, since without it every `var(--onyx-*)` is undefined, and that you’re on onyxkit 0.2.2 or later, which is where the preset first shipped.
 
 ### How do I add a dark/light mode toggle?
 
