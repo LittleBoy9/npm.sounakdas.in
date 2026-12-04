@@ -184,7 +184,7 @@ const brand: Theme = {
 export const BrandedChart = () => <MotionBar data={revenue} theme={brand} />;
 ```
 
-For one-off tweaks, keep a built-in theme and override pieces of it: `backgroundColor="transparent"`, `textColor`, `gridColor`, `color` (one colour for everything), `colors` (cycled by index) or `gradient={{ from, to, angle }}`. Built-in themes fill bars with gradients. Passing `color` or `colors` switches them to solid fills.
+For one-off tweaks, keep a built-in theme and override pieces of it: `backgroundColor="transparent"`, `textColor`, `gridColor`, `color` (one colour for everything), `colors` (cycled by index) or `gradient={{ from, to, angle }}`. Built-in themes fill bars, slices and funnel stages with gradients. Passing `color` or `colors`, or a `color` on an individual data point, switches those elements to solid fills. That works the same way across the charts as of 0.3.0.
 
 ## Add targets, custom tooltips and export
 
@@ -206,9 +206,11 @@ Three props turn a pretty chart into a useful one. `referenceLines` draws goal o
 />
 ```
 
-For long series, `MotionBar`, `MotionLine` and `MotionCandlestick` accept a `viewport` object. Once the data has more than `threshold` points (20 by default), the chart shows a window of it, with scroll-wheel zoom, drag-to-pan, pinch on touch devices, and a minimap strip underneath:
+For long series, pass `viewport` to `MotionBar` (vertical bars), `MotionLine`, `MotionCandlestick`, `MotionScatter`, `MotionGantt` or `MotionHeatmap`. Once the data has more than `threshold` points (20 by default), the chart shows a window of it, with scroll-wheel zoom, drag-to-pan and pinch on touch devices. Smaller datasets render normally. Use `true` for the defaults, or an object to add a minimap strip or set the starting window:
 
 ```tsx
+<MotionBar data={dailyData} viewport />
+
 <MotionBar data={dailyData} viewport={{ minimap: true, defaultRange: [0, 30] }} />
 ```
 
@@ -253,7 +255,7 @@ Server rendering works too. The charts produce valid SVG with `renderToString`, 
 
 ## When to use something else
 
-motionchart is young (0.2.x) and built around presentation. If you need a long-established, widely used React charting library with a large community, look at [Recharts](https://recharts.org) or [Nivo](https://nivo.rocks). If you are plotting many thousands of points, a canvas-based library such as [Chart.js](https://www.chartjs.org) will usually cope better than any SVG renderer, because every SVG mark is a DOM node. For fully custom visualizations, [D3](https://d3js.org) gives you the low-level building blocks.
+motionchart is young (0.3.x) and built around presentation. If you need a long-established, widely used React charting library with a large community, look at [Recharts](https://recharts.org) or [Nivo](https://nivo.rocks). If you are plotting many thousands of points, a canvas-based library such as [Chart.js](https://www.chartjs.org) will usually cope better than any SVG renderer, because every SVG mark is a DOM node. For fully custom visualizations, [D3](https://d3js.org) gives you the low-level building blocks.
 
 ## FAQ
 
@@ -263,7 +265,7 @@ Yes, from a Client Component. Put `"use client"` at the top of the file that imp
 
 ### Is it written in TypeScript?
 
-Yes. Every component’s props and every data shape are exported from the package root (`MotionBarProps`, `BarDataPoint`, `LineSeries`, `Theme`, `ViewportConfig` and so on). One thing to watch in 0.2.0: `tooltip` and `viewport` take objects, so write `tooltip={{ enabled: false }}`, not `tooltip={false}`.
+Yes. Every component’s props and every data shape are exported from the package root (`MotionBarProps`, `BarDataPoint`, `LineSeries`, `Theme`, `ViewportConfig` and so on). From 0.3.0, `tooltip` and `viewport` accept booleans as well as config objects, so `tooltip={false}` and `viewport` both type-check.
 
 ### Does it respect prefers-reduced-motion?
 
