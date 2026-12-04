@@ -26,13 +26,13 @@
   </url>
   <url>
     <loc>https://npm.sounakdas.in/packages/git-vision</loc>
-    <lastmod>2026-03-20</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://npm.sounakdas.in/packages/dev-log-monitor</loc>
-    <lastmod>2026-02-27</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -50,7 +50,7 @@
   </url>
   <url>
     <loc>https://npm.sounakdas.in/packages/rgb-curve</loc>
-    <lastmod>2026-03-06</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -62,7 +62,7 @@
   </url>
   <url>
     <loc>https://npm.sounakdas.in/packages/motionchart</loc>
-    <lastmod>2026-05-15</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -74,7 +74,7 @@
   </url>
   <url>
     <loc>https://npm.sounakdas.in/packages/onyxkit</loc>
-    <lastmod>2026-09-01</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -140,6 +140,12 @@
   </url>
   <url>
     <loc>https://npm.sounakdas.in/blog/responsive-masonry-layout-react</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://npm.sounakdas.in/blog/rgb-curves-editor-react</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
