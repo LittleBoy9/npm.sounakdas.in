@@ -25,11 +25,14 @@ All content lives in two JSON files — no API calls at runtime.
 - `src/data/packages.json` — one object per package: name, description, version, weeklyDownloads, totalDownloads, publishedAt, tags, npm/github/homepage URLs, color, icon
 - `src/data/site.json` — author info (name, github, website, npm, tagline) and meta (title, description, verifiedAt)
 
-`scripts/sync-packages.js` hits the npm downloads API + registry API and rewrites both files with fresh data. It also bumps `verifiedAt` and the `<lastmod>` in `public/sitemap.xml`.
+`scripts/sync-packages.js` iterates the entries already in `packages.json` (it does not discover new packages) and refreshes only `version`, `weeklyDownloads`, `totalDownloads` and `publishedAt` from the npm downloads + registry APIs. Everything else (description, tags, color, icon, links) is hand-maintained. It also sets `site.meta.verifiedAt` to today and regenerates `public/sitemap.xml`, `public/llms.txt` and the package count in `public/og.svg`/`og.png`. Requests are sequential per package with 429 backoff; a failed endpoint keeps the existing values instead of failing the sync.
+
+Hand-written copy that names specific packages (not driven by `packages.json`):
+- `src/components/CategoriesSection.tsx` — the `categories` array lists package names per category
+- `src/data/faqs.ts` — several answers recommend specific packages
 
 ## Adding a new package
-1. Run `bun run sync` — if the package is already on npm under `sounakdas`, add it to `packages.json` manually first (sync will then keep it updated).
-2. Add an entry to `src/data/packages.json`:
+1. Add an entry to `src/data/packages.json` (sync only updates existing entries):
 ```json
 {
   "id": "package-name",
@@ -41,27 +44,47 @@ All content lives in two JSON files — no API calls at runtime.
   "license": "MIT",
   "tags": ["tag1", "tag2"],
   "npm": "https://www.npmjs.com/package/package-name",
-  "github": "https://github.com/sounakdas/package-name",
+  "github": "https://github.com/LittleBoy9/package-name",
   "homepage": "https://...",
   "publishedAt": "2026-01-01",
   "color": "#hexcolor",
   "icon": "PN"
 }
 ```
-3. Pick a distinct hex `color` (used for card accents, icon backgrounds). `icon` is a 2-letter abbreviation shown in the card avatar.
-4. Run `bun run sync` to populate real download counts.
+2. Pick a distinct hex `color` (used for card accents, icon backgrounds). `icon` is a 2-letter abbreviation shown in the card avatar.
+3. Add the package name to the right category in `src/components/CategoriesSection.tsx`, and consider a FAQ entry in `src/data/faqs.ts`.
+4. Run `bun run sync` to populate real download counts and regenerate sitemap / llms.txt / OG count. The package page route is picked up automatically by `routes()`.
 
-## Component structure
+## Routing & structure
+React Router v7 (`react-router-dom`). Routes are declared in `src/App.tsx`: `/` → `HomePage`, `/packages/:id` → `PackagePage`, `*` → `NotFoundPage`. `main.tsx` wraps the app in `BrowserRouter`; `entry-server.tsx` renders it in a `MemoryRouter` for prerendering.
+
 ```
-src/components/
-  Header.tsx / .css         — sticky nav
-  HeroScene.tsx / .css      — hero with stats panel, cycling npm command, marquee ticker
-  AboutStrip.tsx / .css     — author bio between hero and grid
-  PackageGrid.tsx / .css    — filterable package grid
-  PackageModal.tsx / .css   — detail modal (opens on card click)
-  Footer.tsx / .css         — simple footer
-  Seo.tsx                   — injects JSON-LD structured data into <head>
+src/
+  App.tsx                    — layout (Header/Footer) + routes; reads both JSON data files
+  main.tsx                   — client entry (createRoot)
+  entry-server.tsx           — render() + routes() for the prerender step
+  types.ts                   — Package, SiteData
+  pages/
+    HomePage.tsx             — Hero → About → Categories → PackageGrid → FAQ; handles /#packages scroll
+    PackagePage.tsx / .css   — per-package detail page (copy-to-clipboard install, links, stats)
+    NotFoundPage.tsx         — reuses PackagePage.css
+  components/
+    Header.tsx / .css        — sticky nav
+    HeroScene.tsx / .css     — hero with stats panel, cycling npm command, marquee ticker
+    AboutStrip.tsx / .css    — author bio (hardcoded copy)
+    CategoriesSection.tsx / .css — static category cards (hardcoded package names)
+    PackageGrid.tsx / .css   — tag-filterable grid; cards link to /packages/:id
+    FaqSection.tsx / .css    — <details> accordion from data/faqs.ts
+    Footer.tsx / .css        — footer with verifiedAt
+    Seo.tsx                  — applies PageMeta to <head> on client navigation
+    GoogleAnalytics.tsx      — optional GA4 loader
+    ScrollToTop.tsx          — scrolls to top on pathname change
+  seo/
+    meta.ts                  — PageMeta builders (home, package, 404) — single source of truth
+    head.ts                  — serializes PageMeta to static head tags for prerender
 ```
+
+There are no tests or linter; `tsc -b` (part of `bun run build`) is the only check.
 
 ## CSS conventions
 - Global variables in `src/index.css` under `:root` — use them (`var(--accent)`, `var(--font-mono)`, etc.), don't hardcode values
@@ -131,6 +154,11 @@ There is **no SPA catch-all rewrite**. Every real route is a real file on disk, 
 unknown URLs return a genuine HTTP 404 (`dist/404.html`) instead of a soft 404.
 If you add a route to the app, add it to `routes()` in `src/entry-server.tsx` or
 it will not be prerendered and will 404 on direct navigation.
+
+`vercel.json` also sets a strict **Content-Security-Policy** (plus HSTS, X-Frame-Options, etc.).
+Only `'self'`, Google Fonts and Google Analytics are allowed (images may load from any `https:`).
+Any new external script, stylesheet, font or fetch target must be added to the CSP or it will be
+blocked in production.
 
 To deploy: push to `main` → Vercel picks it up automatically.
 
