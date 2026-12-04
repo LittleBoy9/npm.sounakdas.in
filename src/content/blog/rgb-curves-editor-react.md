@@ -4,7 +4,6 @@ description: "Add a Photoshop/Lightroom-style tone curve editor to a React app, 
 date: 2026-12-04
 packages: [rgb-curve]
 tags: [react, color-grading, canvas, image-editing]
-draft: true
 ---
 
 Render `<RGBCurve />` from the rgb-curve package. You get a curves editor with Master, Red, Green and Blue channels, and its `onChange` hands you both the control points and a 256-entry lookup table (LUT) per channel. Running each pixel of an image through those tables applies the grade.
@@ -26,6 +25,8 @@ npm install rgb-curve
 ```
 
 React and React DOM 18 or newer are peer dependencies; there are no other dependencies. All styling is done with inline styles, so there’s no CSS file to import.
+
+Make sure you get **1.1.0 or later**. Version 1.0.2 was published without its compiled files, so importing it fails with a “module not found” error. If your lockfile pins it, run `npm install rgb-curve@latest`.
 
 ## Render the editor
 
@@ -50,8 +51,8 @@ export function CurvesPanel() {
 
 How the editor behaves, verified against the published code:
 
-- **Click** anywhere on the graph to add a point there. Clicks within 5 units of an existing point’s x position are ignored.
-- **Drag** a point to move it. Points can’t be dragged past their neighbours, and the two end points stay pinned to x = 0 and x = 255 (you can still move them up and down).
+- **Click** (or tap) anywhere on the graph to add a point there. Clicks within 5 units of an existing point’s x position are ignored.
+- **Drag** a point to move it, with a mouse, finger or pen. The drag keeps tracking if you move outside the graph. Points can’t be dragged past their neighbours, and the two end points stay pinned to x = 0 and x = 255 (you can still move them up and down).
 - **Double-click** a point to remove it. The end points can’t be removed.
 - **Tabs** switch between Master, Red, Green and Blue. Hide them with `showTabs={false}`, or drive them yourself with `activeChannel` and `onChannelChange`.
 
@@ -164,22 +165,21 @@ The ref also has `getLUT()`, `getPoints()` and `setPoints(points)`. Calls that c
 
 ## Show a histogram behind the curve
 
-Pass `showHistogram` and 256 values in `histogramData`. The editor scales the bars so the largest value fills the height, but the prop is a `Uint8Array`, so values above 255 wrap around. Count pixels in a bigger array first, then scale down:
+Pass `showHistogram` and 256 counts in `histogramData`, one per brightness level. The editor scales the bars so the largest count fills the height, so you can pass raw pixel counts straight in. Any array of numbers works; use a `Uint32Array` or a plain `number[]`, because an 8-bit `Uint8Array` would wrap around above 255:
 
 ```tsx
-export function histogramFrom(image: ImageData): Uint8Array {
+export function histogramFrom(image: ImageData): Uint32Array {
   const counts = new Uint32Array(256);
   const px = image.data;
   for (let i = 0; i < px.length; i += 4) {
     const luma = Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
     counts[luma]++;
   }
-  const max = Math.max(...counts);
-  return Uint8Array.from(counts, (c) => (max ? Math.round((c / max) * 255) : 0));
+  return counts;
 }
 ```
 
-Then render `<RGBCurve showHistogram histogramData={histogramFrom(original)} />`. Visibility is controlled by the `showHistogram` prop; `styles.histogram` only sets `opacity` and `fillColor`.
+Then render `<RGBCurve showHistogram histogramData={histogramFrom(original)} />`. You can also turn the histogram on with `styles.histogram.show`, next to its `opacity` and `fillColor`; if you set both, the `showHistogram` prop wins.
 
 ## Change the look
 
@@ -202,7 +202,6 @@ The default theme is dark. Everything visual goes through the `styles` prop, whi
 
 ## When to use something else
 
-- **Touch devices:** the editor listens for mouse events only, with no touch or pointer handlers, so dragging points on phones and tablets isn’t supported.
 - **Fluid layouts:** the editor is a fixed pixel size. To fill a resizable panel, measure the panel and pass `width` and `height` yourself.
 - **Video or very large images in real time:** apply the LUT on the GPU, for example as a WebGL texture lookup, instead of a JavaScript loop. You can still use rgb-curve for the UI and pass its LUT to the shader.
 - **Just brightness or contrast:** CSS `filter: brightness() contrast()` needs no editor at all.
@@ -212,6 +211,10 @@ The default theme is dark. Everything visual goes through the `styles` prop, whi
 ### Does it work with Next.js?
 
 Yes, in a client component. The package uses React state and effects and doesn’t ship a `'use client'` directive, so add `'use client'` to the file that renders `<RGBCurve>`. It server-renders without errors; the canvas is drawn once it mounts in the browser.
+
+### Does it work on touch screens?
+
+Yes, from 1.1.0. The editor uses pointer events, so adding and dragging points works with a finger or a pen, and the page doesn’t scroll while you drag on the graph. Removing a point is a double-click, which touch browsers don’t reliably send, so give touch users a way out such as a Reset button that calls `curveRef.current?.reset()`.
 
 ### What’s the difference between monotone and Catmull-Rom interpolation?
 
