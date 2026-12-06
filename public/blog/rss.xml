@@ -18,7 +18,7 @@
       <category>ui-components</category>
       <category>theming</category>
       <category>nextjs</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/add-tailwind-css-components-to-react-og.png" type="image/png" length="191931" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/add-tailwind-css-components-to-react-og.png" type="image/png" length="52575" />
     </item>
     <item>
       <title>How to Build Animated Charts in React (Bar, Line and Donut)</title>
@@ -31,7 +31,7 @@
       <category>animation</category>
       <category>data-visualization</category>
       <category>svg</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/animated-charts-in-react-og.png" type="image/png" length="211703" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/animated-charts-in-react-og.png" type="image/png" length="64528" />
     </item>
     <item>
       <title>How to Automatically Capture Console Errors and Failed Requests for Bug Reports</title>
@@ -44,7 +44,7 @@
       <category>frontend</category>
       <category>qa</category>
       <category>error-tracking</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/capture-console-errors-failed-requests-bug-reports-og.png" type="image/png" length="208464" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/capture-console-errors-failed-requests-bug-reports-og.png" type="image/png" length="67191" />
     </item>
     <item>
       <title>How to Add Colored Log Levels to Node.js Console Output</title>
@@ -56,7 +56,7 @@
       <category>nodejs</category>
       <category>terminal</category>
       <category>typescript</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/colored-log-levels-nodejs-console-og.png" type="image/png" length="208823" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/colored-log-levels-nodejs-console-og.png" type="image/png" length="66171" />
     </item>
     <item>
       <title>How to Find the Riskiest Files in Your Codebase from Git History</title>
@@ -69,7 +69,7 @@
       <category>technical-debt</category>
       <category>cli</category>
       <category>devtools</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/find-risky-files-in-git-history-og.png" type="image/png" length="186737" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/find-risky-files-in-git-history-og.png" type="image/png" length="64477" />
     </item>
     <item>
       <title>How to Add Fuzzy Search to an Autocomplete or Command Palette in JavaScript</title>
@@ -82,7 +82,7 @@
       <category>javascript</category>
       <category>typescript</category>
       <category>frontend</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/fuzzy-search-autocomplete-javascript-og.png" type="image/png" length="181799" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/fuzzy-search-autocomplete-javascript-og.png" type="image/png" length="68443" />
     </item>
     <item>
       <title>How to Generate a CHANGELOG.md from Git Commits Automatically</title>
@@ -95,7 +95,7 @@
       <category>git</category>
       <category>release</category>
       <category>cli</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/generate-changelog-from-git-commits-og.png" type="image/png" length="181641" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/generate-changelog-from-git-commits-og.png" type="image/png" length="76159" />
     </item>
     <item>
       <title>How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal</title>
@@ -108,7 +108,7 @@
       <category>performance</category>
       <category>event-loop</category>
       <category>cli</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/monitor-nodejs-cpu-memory-event-loop-in-terminal-og.png" type="image/png" length="184014" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/monitor-nodejs-cpu-memory-event-loop-in-terminal-og.png" type="image/png" length="63771" />
     </item>
     <item>
       <title>How to Add Skeleton Loading Screens in React Without Writing Separate Skeleton Components</title>
@@ -120,7 +120,7 @@
       <category>skeleton</category>
       <category>loading-state</category>
       <category>ui</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/react-skeleton-loader-without-separate-components-og.png" type="image/png" length="210642" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/react-skeleton-loader-without-separate-components-og.png" type="image/png" length="81531" />
     </item>
     <item>
       <title>How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)</title>
@@ -133,7 +133,7 @@
       <category>layout</category>
       <category>virtualization</category>
       <category>infinite-scroll</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/responsive-masonry-layout-react-og.png" type="image/png" length="183324" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/responsive-masonry-layout-react-og.png" type="image/png" length="72852" />
     </item>
     <item>
       <title>How to Build a Lightroom-Style RGB Curves Editor in React</title>
@@ -145,7 +145,7 @@
       <category>color-grading</category>
       <category>canvas</category>
       <category>image-editing</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/rgb-curves-editor-react-og.png" type="image/png" length="196706" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/rgb-curves-editor-react-og.png" type="image/png" length="65904" />
     </item>
     <item>
       <title>How to View and Search Node.js Logs in a Browser While You Develop</title>
@@ -158,7 +158,7 @@
       <category>express</category>
       <category>nestjs</category>
       <category>nodejs</category>
-      <enclosure url="https://npm.sounakdas.in/blog/covers/view-nodejs-logs-in-browser-ui-og.png" type="image/png" length="175775" />
+      <enclosure url="https://npm.sounakdas.in/blog/covers/view-nodejs-logs-in-browser-ui-og.png" type="image/png" length="75039" />
     </item>
   </channel>
 </rss>

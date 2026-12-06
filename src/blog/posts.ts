@@ -1,4 +1,8 @@
 import type { Post, PostBody } from '../types'
+import coversJson from '../data/covers.json'
+
+/** slug → content hashes of its cover art and social PNG (written by scripts/covers.js). */
+export const covers: Record<string, { art: string; og: string | null }> = coversJson
 
 // Both globs are compiled by the blog-posts plugin in vite.config.ts.
 // Metadata is small and needed everywhere (lists, package pages, SEO), so it is eager.
@@ -52,11 +56,10 @@ export function registerPostBodies(modules: Record<string, PostBody>) {
  * title for social previews (OG images must be PNG).
  */
 export function coverArtUrl(slug: string): string {
-  return `/blog/covers/${slug}.svg`
-}
-
-export function coverOgPath(slug: string): string {
-  return `/blog/covers/${slug}-og.png`
+  // Images are cached for 30 days (vercel.json); the content hash changes the URL
+  // whenever the artwork does, so readers never see a stale cover.
+  const v = covers[slug]?.art
+  return `/blog/covers/${slug}.svg${v ? `?v=${v}` : ''}`
 }
 
 export function formatDate(iso: string): string {

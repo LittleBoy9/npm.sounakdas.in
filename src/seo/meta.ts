@@ -1,5 +1,5 @@
 import type { Package, Post, PostBody, SiteData } from '../types'
-import coversWithPng from '../data/covers.json'
+import { covers } from '../blog/posts'
 import { faqs } from '../data/faqs'
 
 export const SITE_URL = 'https://npm.sounakdas.in'
@@ -201,7 +201,8 @@ function postSummaryNode(post: Post, site: SiteData) {
 
 /** The post's own social card when scripts/covers.js produced a PNG for it, else the site card. */
 function postImage(slug: string): string {
-  return (coversWithPng as string[]).includes(slug) ? `${SITE_URL}/blog/covers/${slug}-og.png` : OG_IMAGE
+  const v = covers[slug]?.og
+  return v ? `${SITE_URL}/blog/covers/${slug}-og.png?v=${v}` : OG_IMAGE
 }
 
 export function buildBlogIndexMeta(posts: Post[], site: SiteData): PageMeta {

@@ -6,9 +6,14 @@
  *   <slug>-og.png   the same, rasterised; OG images must be PNG (X, LinkedIn,
  *                   Slack, Discord reject SVG)
  *
- * PNGs need `rsvg-convert`. Vercel's build image doesn't have it, so the PNGs are
- * committed and only regenerated on machines that do; src/data/covers.json lists
- * the posts that have one, and meta.ts only points og:image at a PNG it lists.
+ * PNGs need `rsvg-convert` and are compressed with `pngquant` (see lib/images.js).
+ * Vercel's build image has neither, so the PNGs are committed and only regenerated
+ * on machines that do.
+ *
+ * src/data/covers.json maps each slug to a short content hash of its art SVG and
+ * its PNG (null if there is no PNG). The hashes become ?v= cache-busters, because
+ * images are cached for 30 days (vercel.json); meta.ts only points og:image at a
+ * PNG listed there.
  *
  * Run: `bun run covers` (also part of `bun run sync`).
  */
@@ -17,6 +22,7 @@ import { execFileSync } from 'child_process'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { loadPosts } from './lib/posts.js'
+import { compressPng, fileHash } from './lib/images.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'public/blog/covers')
@@ -296,23 +302,42 @@ export function generateCovers() {
   const posts = loadPosts(root)
   mkdirSync(outDir, { recursive: true })
 
-  const withPng = []
+  const manifest = {}
   let rasterised = 0
+  let before = 0
+  let after = 0
+  let compressor = true
   for (const post of posts) {
     const pkg = packages.find((p) => p.id === post.packages[0]) ?? {
       id: 'blog', name: 'npm.sounakdas.in', icon: 'SD', color: '#cb3837',
     }
-    writeFileSync(join(outDir, `${post.slug}.svg`), artCover(pkg, post.slug))
+    const artSvg = join(outDir, `${post.slug}.svg`)
+    writeFileSync(artSvg, artCover(pkg, post.slug))
     const ogSvg = join(outDir, `${post.slug}-og.svg`)
     const ogPng = join(outDir, `${post.slug}-og.png`)
     writeFileSync(ogSvg, ogCover(pkg, post, post.slug))
-    if (rasterise(ogSvg, ogPng)) rasterised++
-    if (existsSync(ogPng)) withPng.push(post.slug)
-    else console.warn(`  ! ${post.slug}-og.png missing — run \`bun run covers\` on a machine with rsvg-convert`)
+    if (rasterise(ogSvg, ogPng)) {
+      rasterised++
+      const saved = compressPng(ogPng)
+      if (saved) {
+        before += saved.before
+        after += saved.after
+      } else compressor = false
+    }
+    const hasPng = existsSync(ogPng)
+    if (!hasPng) console.warn(`  ! ${post.slug}-og.png missing — run \`bun run covers\` on a machine with rsvg-convert`)
+    manifest[post.slug] = { art: fileHash(artSvg), og: hasPng ? fileHash(ogPng) : null }
   }
 
-  writeFileSync(join(root, 'src/data/covers.json'), JSON.stringify(withPng.sort(), null, 2) + '\n')
-  console.log(`  → covers            ${posts.length} posts, ${rasterised} PNGs rendered, ${withPng.length} with og:image`)
+  const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)))
+  writeFileSync(join(root, 'src/data/covers.json'), JSON.stringify(sorted, null, 2) + '\n')
+  const withPng = Object.values(manifest).filter((m) => m.og).length
+  console.log(`  → covers            ${posts.length} posts, ${rasterised} PNGs rendered, ${withPng} with og:image`)
+  if (rasterised && compressor) {
+    console.log(`  → covers            PNGs compressed ${(before / 1024).toFixed(0)} KB → ${(after / 1024).toFixed(0)} KB`)
+  } else if (rasterised) {
+    console.warn('  ! pngquant not found — cover PNGs left uncompressed (brew install pngquant)')
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) generateCovers()

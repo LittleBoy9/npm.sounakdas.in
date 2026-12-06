@@ -1,14 +1,50 @@
-[
-  "add-tailwind-css-components-to-react",
-  "animated-charts-in-react",
-  "capture-console-errors-failed-requests-bug-reports",
-  "colored-log-levels-nodejs-console",
-  "find-risky-files-in-git-history",
-  "fuzzy-search-autocomplete-javascript",
-  "generate-changelog-from-git-commits",
-  "monitor-nodejs-cpu-memory-event-loop-in-terminal",
-  "react-skeleton-loader-without-separate-components",
-  "responsive-masonry-layout-react",
-  "rgb-curves-editor-react",
-  "view-nodejs-logs-in-browser-ui"
-]
+{
+  "add-tailwind-css-components-to-react": {
+    "art": "aa93f89d",
+    "og": "a81f5d5c"
+  },
+  "animated-charts-in-react": {
+    "art": "9d104125",
+    "og": "c181def0"
+  },
+  "capture-console-errors-failed-requests-bug-reports": {
+    "art": "27999178",
+    "og": "7795b496"
+  },
+  "colored-log-levels-nodejs-console": {
+    "art": "f6afe89d",
+    "og": "c28aa0f6"
+  },
+  "find-risky-files-in-git-history": {
+    "art": "8722f276",
+    "og": "0017d905"
+  },
+  "fuzzy-search-autocomplete-javascript": {
+    "art": "8f523f0f",
+    "og": "3c3abb4a"
+  },
+  "generate-changelog-from-git-commits": {
+    "art": "ffd067ff",
+    "og": "86817b97"
+  },
+  "monitor-nodejs-cpu-memory-event-loop-in-terminal": {
+    "art": "091c2065",
+    "og": "2afb8d1f"
+  },
+  "react-skeleton-loader-without-separate-components": {
+    "art": "63123970",
+    "og": "942f4bd0"
+  },
+  "responsive-masonry-layout-react": {
+    "art": "3c25dacb",
+    "og": "869eb7b6"
+  },
+  "rgb-curves-editor-react": {
+    "art": "5456d72f",
+    "og": "dbff3521"
+  },
+  "view-nodejs-logs-in-browser-ui": {
+    "art": "4dd5402c",
+    "og": "df4acb79"
+  }
+}

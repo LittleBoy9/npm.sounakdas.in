@@ -87,7 +87,7 @@ How it is wired:
 - `src/blog/posts.ts` exposes `posts` (metadata) plus `getPostBody` / `loadPostBody`. On a direct visit to `/blog/<slug>`, `main.tsx` loads that body *before* `createRoot` (otherwise React would replace the prerendered article with an empty one); on client-side navigation `BlogPostPage` loads it. `entry-server.tsx` registers every body eagerly for `renderToString`.
 - Drafts get no route, no sitemap/llms.txt entry, and in production builds an empty body chunk — a draft's text never ships.
 - `routes()` prerenders `/blog` and every post; `buildBlogIndexMeta` / `buildPostMeta` in `meta.ts` emit `Blog` / `BlogPosting` JSON-LD (abstract from `tldr`, wordCount, `about` → the package's `SoftwareSourceCode`, image → the post's cover PNG) plus `FAQPage` from the post's FAQ, and `article:*` Open Graph tags. Package pages list their posts as `subjectOf`.
-- **Covers:** `scripts/covers.js` (`bun run covers`, also run by `sync`) writes `public/blog/covers/<slug>.svg` (title-free art for cards and the post banner, with a per-package motif) and `<slug>-og.svg/.png` (social card with the title). PNGs need `rsvg-convert`, which Vercel lacks, so **commit the PNGs**; `src/data/covers.json` lists posts that have one, and `meta.ts` only uses a PNG it lists. Re-run `bun run covers` locally after adding a post or changing a title.
+- **Covers:** `scripts/covers.js` (`bun run covers`, also run by `sync`) writes `public/blog/covers/<slug>.svg` (title-free art for cards and the post banner, with a per-package motif) and `<slug>-og.svg/.png` (social card with the title). PNGs need `rsvg-convert` and are compressed with `pngquant` (`scripts/lib/images.js`; `brew install librsvg pngquant`). Vercel has neither, so **commit the PNGs**. `src/data/covers.json` maps each slug to content hashes `{ art, og }` (`og` is null without a PNG); they become `?v=` cache-busters on cover URLs, and `meta.ts` only uses a PNG listed there. Re-run `bun run covers` locally after adding a post or changing a title.
 - `bun run sync` adds posts to `sitemap.xml`, `llms.txt` (with each post's tldr), `llms-full.txt` (every post's full text, demos as captions) and `public/blog/rss.xml` (via the same `scripts/lib/posts.js`).
 - Posts show on `/blog`, in "From the blog" on the home page (latest 3), and in "Guides & articles" on each listed package's page.
 
@@ -212,6 +212,8 @@ There is **no SPA catch-all rewrite**. Every real route is a real file on disk, 
 unknown URLs return a genuine HTTP 404 (`dist/404.html`) instead of a soft 404.
 If you add a route to the app, add it to `routes()` in `src/entry-server.tsx` or
 it will not be prerendered and will 404 on direct navigation.
+
+**Caching** (`vercel.json`): hashed `/assets/*` are immutable for a year; images (png/jpg/webp/avif/gif/svg/ico) are cached 30 days, so any image URL that can change must carry a `?v=` content hash (covers do); `xml`/`txt` (sitemap, RSS, llms) revalidate daily. HTML uses Vercel's default (always revalidated), which is what makes the `?v=` hashes take effect immediately.
 
 `vercel.json` also sets a strict **Content-Security-Policy** (plus HSTS, X-Frame-Options, etc.).
 Only `'self'`, Google Fonts and Google Analytics are allowed (images may load from any `https:`).

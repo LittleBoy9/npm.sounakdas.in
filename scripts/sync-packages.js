@@ -4,6 +4,7 @@ import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { loadPosts } from './lib/posts.js'
 import { generateCovers } from './covers.js'
+import { compressPng } from './lib/images.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -262,7 +263,9 @@ function syncOgImage(count) {
     execFileSync('rsvg-convert', ['-w', '1200', '-h', '630', svgPath, '-o', pngPath], {
       stdio: 'ignore',
     })
-    console.log(`  → og.png            regenerated (${count} packages)`)
+    const saved = compressPng(pngPath)
+    const size = saved ? `, ${(saved.after / 1024).toFixed(0)} KB` : ' — pngquant not found, left uncompressed'
+    console.log(`  → og.png            regenerated (${count} packages${size})`)
   } catch {
     console.log(`  → og.png            kept (no rsvg-convert on this machine)`)
   }
@@ -304,12 +307,13 @@ async function main() {
   writeFileSync(join(root, 'public/llms-full.txt'), buildLlmsFull(posts, site))
   console.log(`  → llms-full.txt     ${posts.length} posts`)
 
+  syncOgImage(updated.length)
+  // Before the feed: RSS enclosures carry each cover PNG's byte size.
+  generateCovers()
+
   mkdirSync(join(root, 'public/blog'), { recursive: true })
   writeFileSync(join(root, 'public/blog/rss.xml'), buildRss(posts, site))
   console.log(`  → blog/rss.xml      ${posts.length} items`)
-
-  syncOgImage(updated.length)
-  generateCovers()
 
   console.log(`\nDone. verifiedAt → ${today}\n`)
 }
