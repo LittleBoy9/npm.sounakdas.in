@@ -141,7 +141,7 @@ Available colors are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan
 
 Custom levels **default to priority 1**, the same as `info`. If you set `minLevel: 'warn'`, `log.http()` goes quiet too. Give a level an explicit `priority` when it needs to stay visible, as `audit` does above.
 
-In TypeScript, the custom methods are typed. `log.http()` autocompletes, a typo such as `log.htp()` is a compile error, and an unknown color name is rejected. One quirk in 1.0.1: if the same `createLogger` call sets `minLevel` to a **built-in** level and also defines custom `levels`, TypeScript infers the wrong type and reports the custom levels as unknown. It happens in both TypeScript 5.9 and 7.0. Passing the level names explicitly fixes it:
+In TypeScript, the custom methods are typed. `log.http()` autocompletes, a typo such as `log.htp()` is a compile error, and an unknown color name is rejected. One quirk (still present in 1.1.0): if the same `createLogger` call sets `minLevel` to a **built-in** level and also defines custom `levels`, TypeScript infers the wrong type and reports the custom levels as unknown. It happens in both TypeScript 5.9 and 7.0. Passing the level names explicitly fixes it:
 
 ```ts
 const log = createLogger<'http' | 'db'>({
@@ -150,13 +150,21 @@ const log = createLogger<'http' | 'db'>({
 })
 ```
 
+## Errors go to stderr, and colors only reach a terminal
+
+From version 1.1.0, `debug`, `info` and `success` are written to stdout and `warn` and `error` to stderr, the same split as `console.log` and `console.error`. So `node app.js 2> errors.log` captures only the problems. Custom levels follow their priority: 2 (warn) and above go to stderr, so the `audit` level above does too. Set `stream: 'stdout'` or `stream: 'stderr'` on a level to choose yourself.
+
+Colors are only written when the output is a terminal. Piped into a file, `grep`, CI or a log collector, lines come out as plain text with no escape codes. Each stream is checked on its own, so `node app.js > out.log` gives you a plain file while errors still show in color in your terminal. `FORCE_COLOR=1` turns colors on anyway, `NO_COLOR` turns them off, and the `colors` option (`true`, `false` or `'auto'`) overrides both:
+
+```js
+const log = createLogger({ colors: false }) // never color, e.g. for test snapshots
+```
+
 ## Things to know before you adopt it
 
-These come from running version 1.0.1 and reading its source:
+These come from running version 1.1.0 and reading its source:
 
 - **Objects are converted with `String()`.** `log.info('user', { id: 42 })` prints `[INFO] user [object Object]`. Wrap them yourself with `JSON.stringify(obj)` or `util.inspect(obj)`. An `Error` prints as `Error: message` without its stack, so log `err.stack` when you need the trace.
-- **Everything goes to stdout.** Every level, including `error`, is written with `console.log`, so `2>` redirects won’t separate errors from the rest.
-- **Colors are always on.** There is no TTY check and no `NO_COLOR` support, so piping to a file or a log collector keeps the escape codes. If your output is read by machines, use a structured logger instead.
 - **Overriding a built-in level resets its priority.** `levels: { error: 'brightRed' }` recolors errors but gives them priority 1, so `minLevel: 'warn'` would hide them. Pass `{ color: 'brightRed', priority: 3 }` to keep the original behaviour.
 
 ## When to use something else
@@ -173,7 +181,11 @@ Turn them into strings first. `log.info('payload', JSON.stringify(data))` gives 
 
 ### Does logpaint write errors to stderr?
 
-No. All levels use `console.log`, which writes to stdout. If you need errors on stderr, call `console.error` for those lines or use a logger that supports separate streams.
+Yes, from version 1.1.0: `warn` and `error` go to stderr, everything else to stdout. Earlier versions wrote every level to stdout, so upgrade if `2>` isn’t catching your errors.
+
+### How do I turn colors off?
+
+You usually don’t need to: they’re only added when the output is a terminal. To force it either way, set `NO_COLOR=1` or `FORCE_COLOR=1`, or pass `colors: false` / `colors: true` to `createLogger`.
 
 ### Can I change the color or label of a built-in level?
 
