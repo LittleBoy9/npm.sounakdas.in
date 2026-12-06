@@ -23,7 +23,7 @@ A few design decisions shape how you use it:
 
 ## Requirements
 
-- **React 18.** The peer range is `^18.0.0`.
+- **React 18 or 19.** The peer range is `^18.0.0 || ^19.0.0` from onyxkit 0.3.0, so Next.js 15 and later work too.
 - **Tailwind CSS 3.** The peer range is `^3.0.0`, and the setup below uses a v3 `tailwind.config.js`.
 - **A browser with `color-mix()`:** Chrome and Edge 111+, Safari 16.2+, Firefox 113+. Every colour token is read through `color-mix()`, which is what lets opacity modifiers like `bg-onyx-accent/10` work on any colour format.
 
@@ -193,13 +193,13 @@ Import the stylesheet in `app/layout.tsx` (`import 'onyxkit/styles'` before `imp
 
 - **You want to own and edit the component source.** [shadcn/ui](https://ui.shadcn.com) copies components into your repo instead of installing a package.
 - **You want behaviour without any styling.** [Headless UI](https://headlessui.com) and [Radix Primitives](https://www.radix-ui.com/primitives) give you accessible, unstyled building blocks to style yourself.
-- **You aren’t on Tailwind 3 and React 18.** Those are onyxkit’s declared peer ranges. On Tailwind 4 or React 19, pick a library that supports them.
+- **You’re on Tailwind 4.** onyxkit declares Tailwind `^3.0.0` as its peer and its preset is a v3 config, so on Tailwind 4 pick a library built for it.
 
 ## FAQ
 
 ### Does onyxkit work with React 19 or Next.js 15?
 
-Not officially. The peer range is React `^18.0.0`, so `npm install onyxkit` in a React 19 project (which includes Next.js 15 and later) fails with an `ERESOLVE` peer-dependency error. You can force it with `--legacy-peer-deps`, but you’d be outside the declared support range.
+Yes, from version 0.3.0, which declares React `^18.0.0 || ^19.0.0` and runs its full test suite on both. Earlier versions only allowed React 18, so `npm install` in a React 19 project failed with an `ERESOLVE` error. If you see that, upgrade with `npm install onyxkit@latest`.
 
 ### Does it work with Tailwind CSS v4?
 
