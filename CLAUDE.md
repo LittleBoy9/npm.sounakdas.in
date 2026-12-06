@@ -68,16 +68,27 @@ date: 2026-12-04
 updated: 2026-12-20        # optional; drives dateModified + sitemap lastmod
 packages: [package-name]   # ids from packages.json — links the post from those package pages
 tags: [tag1, tag2]
+tldr: "One or two sentences that answer the title — shown in the 'In short' box, BlogPosting abstract, llms.txt and RSS. No double quotes inside."
 draft: true                # optional; excluded from build, sitemap and llms.txt
 ---
 ```
 
+### Markdown extensions (scripts/lib/markdown.js)
+- **Code blocks** are highlighted with Shiki at build time (no JS shipped) and get a language label + Copy button.
+- **Callouts:** `> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!IMPORTANT]`, `[!CAUTION]` as the first line of a blockquote.
+- **Terminal replays:** a ```` ```terminal title="…" ```` block. Lines starting with `$ ` are commands (typed out); the rest is output, revealed line by line when scrolled into view, with a Replay button. `[[cyan|text]]` colours a span (red, green, yellow, blue, magenta, cyan, gray, dim, bold). **Only paste real output** captured from the package — never invent it.
+- **Live demos / animated diagrams:** a ```` ```demo <name> title="…" ```` block mounts `src/blog/demos/<name>.tsx` (default-exported component, own `.css`, unique class prefix) when it nears the viewport. The block body is the caption: it's the crawlable text and the no-JS fallback, so it must describe the insight, not "click here". Shared hooks (`useInViewOnce`, `useStepper`, `usePrefersReducedMotion`) live in `src/blog/demo-kit/` — outside `demos/` so the loader doesn't treat them as demos. Develop a demo at `/__demo/<name>` (dev-only route, never built). Every demo must respect `prefers-reduced-motion` and work at 360px. Article typography in `BlogPage.css` is kept at element-level specificity (`:where(.blog-prose) p`), and article link styles skip `.post-demo-stage`, so a demo's own single-class rules always win. Set `font-variant-ligatures: none` where literal symbol runs like `***` matter.
+- **FAQ:** the `### questions` under a post's `## FAQ` heading become that post's `FAQPage` JSON-LD automatically — keep answers self-contained.
+
+Everything above renders fully in the prerendered HTML; `src/blog/enhance.ts` only adds behaviour (copy, terminal playback, demo mounting) and cleans up on unmount.
+
 How it is wired:
-- A Vite plugin in `vite.config.ts` compiles each `.md` at build time (`marked`, devDependency) — no markdown parser ships to the browser. It adds heading ids/anchors and collects h2s for the table of contents (shown when a post has 3+ h2s). Each post is two modules: `post.md?meta` (front matter, eager) and `post.md` (`{ html, headings }`, its own code-split chunk), so the main bundle doesn't grow with the blog.
+- A Vite plugin in `vite.config.ts` compiles each `.md` at build time via `scripts/lib/markdown.js` (`marked` + `shiki`, devDependencies) — no markdown parser or highlighter ships to the browser. Each post is two modules: `post.md?meta` (front matter, eager) and `post.md` (`{ html, headings, faq }`, its own code-split chunk), so the main bundle doesn't grow with the blog. Editing `markdown.js` restarts the dev server (it's imported by the Vite config).
 - `src/blog/posts.ts` exposes `posts` (metadata) plus `getPostBody` / `loadPostBody`. On a direct visit to `/blog/<slug>`, `main.tsx` loads that body *before* `createRoot` (otherwise React would replace the prerendered article with an empty one); on client-side navigation `BlogPostPage` loads it. `entry-server.tsx` registers every body eagerly for `renderToString`.
 - Drafts get no route, no sitemap/llms.txt entry, and in production builds an empty body chunk — a draft's text never ships.
-- `routes()` prerenders `/blog` and every post; `buildBlogIndexMeta` / `buildPostMeta` in `meta.ts` emit `Blog` / `BlogPosting` JSON-LD (post `about` → the package's `SoftwareSourceCode`).
-- `bun run sync` adds posts to `sitemap.xml` and `llms.txt` (via the same `scripts/lib/posts.js`).
+- `routes()` prerenders `/blog` and every post; `buildBlogIndexMeta` / `buildPostMeta` in `meta.ts` emit `Blog` / `BlogPosting` JSON-LD (abstract from `tldr`, wordCount, `about` → the package's `SoftwareSourceCode`, image → the post's cover PNG) plus `FAQPage` from the post's FAQ, and `article:*` Open Graph tags. Package pages list their posts as `subjectOf`.
+- **Covers:** `scripts/covers.js` (`bun run covers`, also run by `sync`) writes `public/blog/covers/<slug>.svg` (title-free art for cards and the post banner, with a per-package motif) and `<slug>-og.svg/.png` (social card with the title). PNGs need `rsvg-convert`, which Vercel lacks, so **commit the PNGs**; `src/data/covers.json` lists posts that have one, and `meta.ts` only uses a PNG it lists. Re-run `bun run covers` locally after adding a post or changing a title.
+- `bun run sync` adds posts to `sitemap.xml`, `llms.txt` (with each post's tldr), `llms-full.txt` (every post's full text, demos as captions) and `public/blog/rss.xml` (via the same `scripts/lib/posts.js`).
 - Posts show on `/blog`, in "From the blog" on the home page (latest 3), and in "Guides & articles" on each listed package's page.
 
 Writing guidance: title the post as the question people search; answer it in the first two sentences (answer engines quote the opening); use question-style h2/h3s in a closing FAQ; link to `/packages/<id>`. Verify every command and output against the real package before publishing.
@@ -91,13 +102,17 @@ src/
   main.tsx                   — client entry (createRoot)
   entry-server.tsx           — render() + routes() for the prerender step
   types.ts                   — Package, Post, SiteData
-  blog/posts.ts              — loads compiled posts; findPost, postsForPackage, formatDate
+  blog/posts.ts              — loads compiled posts; findPost, postsForPackage, cover URLs, formatDate
+  blog/enhance.ts            — progressive enhancement of a post body (copy, terminals, demos)
+  blog/demos/*.tsx           — live demos and animated diagrams (```demo blocks), one chunk each
+  blog/demo-kit/hooks.ts     — shared hooks for demos
   content/blog/*.md          — blog posts
   pages/
     HomePage.tsx             — Hero → About → Categories → PackageGrid → LatestPosts → FAQ
     PackagePage.tsx / .css   — per-package detail page (install, links, stats, related posts)
     BlogIndexPage.tsx        — /blog (styles in BlogPage.css)
-    BlogPostPage.tsx         — /blog/:slug: header, TOC, prose, related package cards
+    BlogPostPage.tsx         — /blog/:slug: cover, header, In-short box, TOC, prose, related package cards
+    DemoPlayground.tsx       — dev-only /__demo/:name page for building demos
     NotFoundPage.tsx         — reuses PackagePage.css
   components/
     Header.tsx / .css        — sticky nav
@@ -107,7 +122,8 @@ src/
     PackageGrid.tsx / .css   — tag-filterable grid; cards link to /packages/:id
     FaqSection.tsx / .css    — <details> accordion from data/faqs.ts
     Footer.tsx / .css        — footer with verifiedAt
-    PostCard.tsx / .css      — blog post card (blog index + home)
+    PostCard.tsx / .css      — blog post card with cover (stacked on home, row layout on /blog)
+    ReadingProgress.tsx/.css — reading progress bar on post pages
     LatestPosts.tsx / .css   — home "From the blog" section; renders nothing with no posts
     Seo.tsx                  — takes a prebuilt PageMeta; applies it to <head> on client navigation
     GoogleAnalytics.tsx      — optional GA4 loader
@@ -161,6 +177,9 @@ HTML is readable without JS, which would otherwise cause a hydration mismatch.
 **Generated by `bun run sync` — do not hand-edit:**
 - `public/sitemap.xml` — rebuilt from `packages.json` + blog posts, so it can never drift
 - `public/llms.txt` — plain-text package + post summary for answer engines
+- `public/llms-full.txt` — full text of every post
+- `public/blog/rss.xml` — blog feed (linked from every page's head)
+- `public/blog/covers/*` — post covers (`bun run covers`); commit the PNGs
 - `public/og.png` — the real social card. **OG images must be PNG**; SVG is
   rejected by X, LinkedIn, Facebook, Slack, and Discord. Regenerated from
   `og.svg` via `rsvg-convert` when available, otherwise the committed PNG is kept

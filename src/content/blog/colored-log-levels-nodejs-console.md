@@ -2,8 +2,10 @@
 title: "How to Add Colored Log Levels to Node.js Console Output"
 description: "Get colored [INFO], [WARN] and [ERROR] prefixes, timestamps, custom levels and level filtering in Node.js with one createLogger() call and zero dependencies."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [logpaint]
 tags: [logging, nodejs, terminal, typescript]
+tldr: "createLogger() gives you log.info, success, warn, error and debug with coloured [LEVEL] prefixes, optional timestamps, custom levels and minLevel filtering, with no dependencies. From 1.1.0, warn and error go to stderr and colours are only added when the output is a terminal."
 ---
 
 Install logpaint, call `createLogger()` once, and log with `log.info()`, `log.success()`, `log.warn()`, `log.error()` and `log.debug()`. Each line gets a colored, bracketed level prefix like `[WARN]`, and you can add timestamps, your own levels (`log.http()`, `log.db()`) and a minimum level with a few options. There are no runtime dependencies, and it ships ESM, CommonJS and TypeScript types.
@@ -41,14 +43,15 @@ log.error('Failed to read config file')
 log.debug('Cache miss for key', 'user:42')
 ```
 
-Output (colors removed here; in a terminal the prefixes are cyan, green, yellow, red and magenta):
+In a terminal it prints:
 
-```text
-[INFO] Server started on port 3000
-[SUCCESS] Database connected
-[WARN] Deprecated API endpoint used
-[ERROR] Failed to read config file
-[DEBUG] Cache miss for key user:42
+```terminal title="node app.js"
+$ node app.js
+[[cyan|[INFO]]] Server started on port 3000
+[[green|[SUCCESS]]] Database connected
+[[yellow|[WARN]]] Deprecated API endpoint used
+[[red|[ERROR]]] Failed to read config file
+[[magenta|[DEBUG]]] Cache miss for key user:42
 ```
 
 The prefix is followed by a single space and is not padded, so messages don’t line up in a column. Multiple arguments are joined with spaces, as in the last line.
@@ -68,8 +71,8 @@ const log = createLogger({ timestamp: true })
 log.info('Request received')
 ```
 
-```text
-2026-12-04 08:29:31 [INFO] Request received
+```terminal title="node app.js"
+[[dim|2026-12-04 08:29:31]] [[cyan|[INFO]]] Request received
 ```
 
 ## Filter by level, and change it at runtime
@@ -103,11 +106,11 @@ process.on('SIGUSR2', () => {
 
 Running that with a timer calling `log.debug()` every 100 ms, then sending `kill -USR2 <pid>` twice, printed only the ticks logged while verbose mode was on:
 
-```text
-2026-12-04 08:35:37 [INFO] debug logging on
-2026-12-04 08:35:37 [DEBUG] tick 3
-2026-12-04 08:35:37 [DEBUG] tick 4
-2026-12-04 08:35:37 [INFO] debug logging off
+```terminal title="node server.js  (kill -USR2 sent twice)"
+[[dim|2026-12-04 08:35:37]] [[cyan|[INFO]]] debug logging on
+[[dim|2026-12-04 08:35:37]] [[magenta|[DEBUG]]] tick 3
+[[dim|2026-12-04 08:35:37]] [[magenta|[DEBUG]]] tick 4
+[[dim|2026-12-04 08:35:37]] [[cyan|[INFO]]] debug logging off
 ```
 
 ## Add your own log levels
@@ -131,10 +134,10 @@ log.db('SELECT * FROM users took 4ms')
 log.audit('admin deleted user 42')
 ```
 
-```text
-2026-12-04 08:29:31 [HTTP] GET /api/users 200 12ms
-2026-12-04 08:29:31 [DATABASE] SELECT * FROM users took 4ms
-2026-12-04 08:29:31 [AUDIT] admin deleted user 42
+```terminal title="node app.js"
+[[dim|2026-12-04 08:29:31]] [[blue|[HTTP]]] GET /api/users 200 12ms
+[[dim|2026-12-04 08:29:31]] [[magenta|[DATABASE]]] SELECT * FROM users took 4ms
+[[dim|2026-12-04 08:29:31]] [[yellow|[AUDIT]]] admin deleted user 42
 ```
 
 Available colors are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` and `white`, plus a `bright` variant of each (`brightBlue`, `brightRed` and so on).
@@ -158,6 +161,10 @@ Colors are only written when the output is a terminal. Piped into a file, `grep`
 
 ```js
 const log = createLogger({ colors: false }) // never color, e.g. for test snapshots
+```
+
+```demo stream-split title="stdout, stderr and when colors apply"
+From logpaint 1.1.0, debug, info and success are written to stdout and warn and error to stderr, and each stream is colored only if it is a terminal. With `node app.js > out.log` the file gets plain [INFO]/[SUCCESS]/[DEBUG] lines with no escape codes while [WARN] and [ERROR] still appear in color in the terminal; `2> errors.log` captures only the warnings and errors, as plain text.
 ```
 
 ## Things to know before you adopt it

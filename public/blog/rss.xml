@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>npm.sounakdas.in blog</title>
+    <link>https://npm.sounakdas.in/blog</link>
+    <atom:link href="https://npm.sounakdas.in/blog/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Guides for the open source npm packages by Sounak Das.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>How to Add Ready-Made Tailwind CSS Components to a React App</title>
+      <link>https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Install onyxkit, add presets: [onyxkit] and onyxkit’s dist files to your Tailwind CSS 3 config, and import onyxkit/styles once. You get 72 typed React components, themed with CSS variables and working with React 18 or 19.</description>
+      <category>react</category>
+      <category>tailwindcss</category>
+      <category>ui-components</category>
+      <category>theming</category>
+      <category>nextjs</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/add-tailwind-css-components-to-react-og.png" type="image/png" length="191931" />
+    </item>
+    <item>
+      <title>How to Build Animated Charts in React (Bar, Line and Donut)</title>
+      <link>https://npm.sounakdas.in/blog/animated-charts-in-react</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/animated-charts-in-react</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Install motionchart and motion, then render &lt;MotionBar&gt;, &lt;MotionLine&gt; or &lt;MotionPie&gt; with plain data arrays: the charts are SVG and animate in with spring physics by default. Tune the motion with the animation prop, pick one of eight themes, and import the charts from a Client Component in Next.js.</description>
+      <category>react</category>
+      <category>charts</category>
+      <category>animation</category>
+      <category>data-visualization</category>
+      <category>svg</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/animated-charts-in-react-og.png" type="image/png" length="211703" />
+    </item>
+    <item>
+      <title>How to Automatically Capture Console Errors and Failed Requests for Bug Reports</title>
+      <link>https://npm.sounakdas.in/blog/capture-console-errors-failed-requests-bug-reports</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/capture-console-errors-failed-requests-bug-reports</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Call ghostbug.init() in the browser and it records uncaught errors, console.error calls and failed fetch or XHR requests, each with the clicks and requests that led up to it. Export everything as a Markdown bug report; nothing is sent to a server.</description>
+      <category>debugging</category>
+      <category>javascript</category>
+      <category>frontend</category>
+      <category>qa</category>
+      <category>error-tracking</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/capture-console-errors-failed-requests-bug-reports-og.png" type="image/png" length="208464" />
+    </item>
+    <item>
+      <title>How to Add Colored Log Levels to Node.js Console Output</title>
+      <link>https://npm.sounakdas.in/blog/colored-log-levels-nodejs-console</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/colored-log-levels-nodejs-console</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>createLogger() gives you log.info, success, warn, error and debug with coloured [LEVEL] prefixes, optional timestamps, custom levels and minLevel filtering, with no dependencies. From 1.1.0, warn and error go to stderr and colours are only added when the output is a terminal.</description>
+      <category>logging</category>
+      <category>nodejs</category>
+      <category>terminal</category>
+      <category>typescript</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/colored-log-levels-nodejs-console-og.png" type="image/png" length="208823" />
+    </item>
+    <item>
+      <title>How to Find the Riskiest Files in Your Codebase from Git History</title>
+      <link>https://npm.sounakdas.in/blog/find-risky-files-in-git-history</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/find-risky-files-in-git-history</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Run npx git-vision in a repository. From git history alone it ranks files by churn × size, flags files with a single owner and files that always change together, and scores the repo from 0 to 100. git-vision diff main scores a branch, and its GitHub Action does that on every pull request.</description>
+      <category>git</category>
+      <category>code-quality</category>
+      <category>technical-debt</category>
+      <category>cli</category>
+      <category>devtools</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/find-risky-files-in-git-history-og.png" type="image/png" length="186737" />
+    </item>
+    <item>
+      <title>How to Add Fuzzy Search to an Autocomplete or Command Palette in JavaScript</title>
+      <link>https://npm.sounakdas.in/blog/fuzzy-search-autocomplete-javascript</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/fuzzy-search-autocomplete-javascript</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Call createFuzzySearch(items, { key }) once and run the returned function on each keystroke. It matches characters in order (&quot;opn&quot; finds &quot;Open File&quot;), ranks exact and substring matches first, and returns match positions for highlighting. It doesn’t correct typos.</description>
+      <category>fuzzy-search</category>
+      <category>autocomplete</category>
+      <category>javascript</category>
+      <category>typescript</category>
+      <category>frontend</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/fuzzy-search-autocomplete-javascript-og.png" type="image/png" length="181799" />
+    </item>
+    <item>
+      <title>How to Generate a CHANGELOG.md from Git Commits Automatically</title>
+      <link>https://npm.sounakdas.in/blog/generate-changelog-from-git-commits</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/generate-changelog-from-git-commits</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Run npx changelog-from-commits in your repo: it reads the commits since your last tag, groups Conventional Commits by type, links each entry to its PR or commit, and adds a release section to CHANGELOG.md. For releases, run it from npm’s version script so the section is committed with the version bump.</description>
+      <category>changelog</category>
+      <category>conventional-commits</category>
+      <category>git</category>
+      <category>release</category>
+      <category>cli</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/generate-changelog-from-git-commits-og.png" type="image/png" length="181641" />
+    </item>
+    <item>
+      <title>How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal</title>
+      <link>https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor.</description>
+      <category>nodejs</category>
+      <category>monitoring</category>
+      <category>performance</category>
+      <category>event-loop</category>
+      <category>cli</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/monitor-nodejs-cpu-memory-event-loop-in-terminal-og.png" type="image/png" length="184014" />
+    </item>
+    <item>
+      <title>How to Add Skeleton Loading Screens in React Without Writing Separate Skeleton Components</title>
+      <link>https://npm.sounakdas.in/blog/react-skeleton-loader-without-separate-components</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/react-skeleton-loader-without-separate-components</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Wrap a component in &lt;InstaSkeleton loading={…}&gt; and it draws a shimmer placeholder inferred from the JSX you pass, so there is no separate skeleton component to maintain. Import instaskeleton/styles.css, use optional chaining while data loads, and pass a schema when you need an exact shape.</description>
+      <category>react</category>
+      <category>skeleton</category>
+      <category>loading-state</category>
+      <category>ui</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/react-skeleton-loader-without-separate-components-og.png" type="image/png" length="210642" />
+    </item>
+    <item>
+      <title>How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)</title>
+      <link>https://npm.sounakdas.in/blog/responsive-masonry-layout-react</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/responsive-masonry-layout-react</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Wrap your items in &lt;Masonry&gt; from smart-masonry-grid/react: it measures each item and places it in the shortest column, with responsive column counts and infinite scroll through onReachEnd. Use &lt;VirtualMasonry&gt; for thousands of items, keeping only the visible ones in the DOM.</description>
+      <category>react</category>
+      <category>masonry</category>
+      <category>layout</category>
+      <category>virtualization</category>
+      <category>infinite-scroll</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/responsive-masonry-layout-react-og.png" type="image/png" length="183324" />
+    </item>
+    <item>
+      <title>How to Build a Lightroom-Style RGB Curves Editor in React</title>
+      <link>https://npm.sounakdas.in/blog/rgb-curves-editor-react</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/rgb-curves-editor-react</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Render &lt;RGBCurve onChange={…} /&gt; to get a Lightroom-style curves editor; every change gives you the control points and a 256-entry lookup table per channel. Run each pixel through those tables with applyLUT to grade an image on a canvas. Use rgb-curve 1.1.0 or later.</description>
+      <category>react</category>
+      <category>color-grading</category>
+      <category>canvas</category>
+      <category>image-editing</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/rgb-curves-editor-react-og.png" type="image/png" length="196706" />
+    </item>
+    <item>
+      <title>How to View and Search Node.js Logs in a Browser While You Develop</title>
+      <link>https://npm.sounakdas.in/blog/view-nodejs-logs-in-browser-ui</link>
+      <guid isPermaLink="true">https://npm.sounakdas.in/blog/view-nodejs-logs-in-browser-ui</guid>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Add import 'dev-log-monitor/auto' to your entry file to capture console and logger output in a local web UI at localhost:3333, with live search, per-request trace IDs, parsed stack traces and breadcrumbs. It masks secrets, listens on localhost only and does nothing in production.</description>
+      <category>logging</category>
+      <category>debugging</category>
+      <category>express</category>
+      <category>nestjs</category>
+      <category>nodejs</category>
+      <enclosure url="https://npm.sounakdas.in/blog/covers/view-nodejs-logs-in-browser-ui-og.png" type="image/png" length="175775" />
+    </item>
+  </channel>
+</rss>

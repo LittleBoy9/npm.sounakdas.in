@@ -2,13 +2,19 @@
 title: "How to Add Fuzzy Search to an Autocomplete or Command Palette in JavaScript"
 description: "Make “opn” find “Open File” as the user types, with one zero-dependency function. Covers object keys, strictness, match highlighting and its limits."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [quickfuzz]
 tags: [fuzzy-search, autocomplete, javascript, typescript, frontend]
+tldr: "Call createFuzzySearch(items, { key }) once and run the returned function on each keystroke. It matches characters in order (\"opn\" finds \"Open File\"), ranks exact and substring matches first, and returns match positions for highlighting. It doesn’t correct typos."
 ---
 
 Pass your list to `createFuzzySearch` from quickfuzz, then call the function it returns with whatever the user has typed. You get the matching items back, best match first, and an empty query gives an empty list. A query matches when its characters appear in order, so “opn” finds “Open File…” and “tgsb” finds “Toggle Sidebar”.
 
-This guide covers searching objects, tuning how strict the matching is, highlighting matched characters, and the cases where you want a different library.
+This guide covers searching objects, tuning how strict the matching is, highlighting matched characters, and the cases where you want a different library. Try it first: this is quickfuzz running live on the command list used throughout the post.
+
+```demo quickfuzz-search title="Try it: quickfuzz on a command palette"
+Type anything, or pick a query. Matched letters are highlighted and the bar shows each result’s score. Drag **threshold** to see stricter matching drop the weaker results.
+```
 
 ## How the matching works
 
@@ -125,7 +131,8 @@ highlight("Open File…", [0, 1, 3]);
 // "<mark>O</mark><mark>p</mark>e<mark>n</mark> File…"
 ```
 
-> **Watch out with multiple keys.** `matches` holds positions in whichever property scored best, and the result doesn’t say which property that was. Searching `["title", "category"]` for “pref” returns *Open Settings* with `matches: [0, 1, 2, 3]`. Those are positions in “Preferences”, not in the title. If you highlight, search the single field you display.
+> [!WARNING]
+> **Multiple keys and highlighting.** `matches` holds positions in whichever property scored best, and the result doesn’t say which property that was. Searching `["title", "category"]` for “pref” returns *Open Settings* with `matches: [0, 1, 2, 3]`. Those are positions in “Preferences”, not in the title. If you highlight, search the single field you display.
 
 ## Wire it to an input
 

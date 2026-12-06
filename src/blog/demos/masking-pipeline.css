@@ -1,0 +1,324 @@
+.mkp-demo {
+  font-variant-ligatures: none;
+  --mkp: #0f766e;
+  --mkp-ink: #134e4a;
+  --mkp-key: #0f766e;
+  --mkp-pair: #b45309;
+  --mkp-pattern: #7c3aed;
+  --mkp-kept: #15803d;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+/* ── Rules ────────────────────────────────────── */
+
+.mkp-demo .mkp-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.mkp-rule {
+  --c: var(--mkp-key);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 25%, var(--border));
+  background: var(--bg-secondary);
+  transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+}
+
+.mkp-rule.rule-pair { --c: var(--mkp-pair); }
+.mkp-rule.rule-pattern { --c: var(--mkp-pattern); }
+
+.mkp-rule-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 700 0.76rem var(--font-mono);
+  color: color-mix(in srgb, var(--c) 80%, #0f172a);
+}
+
+.mkp-rule-name::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0.4;
+  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+}
+
+.mkp-rule-detail {
+  font: 500 0.72rem var(--font-mono);
+  color: var(--text-muted);
+}
+
+.mkp-rule.is-firing {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 8%, var(--bg-secondary));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 12%, transparent);
+  transform: translateY(-1px);
+}
+
+.mkp-rule.is-firing .mkp-rule-name::before {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
+}
+
+/* ── Entries ──────────────────────────────────── */
+
+.mkp-demo .mkp-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mkp-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.mkp-entry.is-active {
+  border-color: color-mix(in srgb, var(--mkp) 45%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mkp) 10%, transparent);
+}
+
+.mkp-line {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.mkp-source,
+.mkp-arrow {
+  font: 600 0.72rem var(--font-mono);
+  white-space: nowrap;
+}
+
+.mkp-source {
+  justify-self: start;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.mkp-arrow {
+  color: var(--mkp-ink);
+  padding-left: 0.2rem;
+}
+
+.mkp-code {
+  font: 500 0.78rem/1.7 var(--font-mono);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mkp-stored {
+  display: grid;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.mkp-entry.is-processed .mkp-stored {
+  opacity: 1;
+  transform: none;
+}
+
+.mkp-stored .mkp-code {
+  color: var(--text-primary);
+}
+
+/* Secrets in the call: highlighted with their rule's colour once matched */
+.mkp-secret {
+  --c: var(--mkp-key);
+  border-radius: 4px;
+  padding: 0 1px;
+  transition: background-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.mkp-secret.rule-pair,
+.mkp-masked.rule-pair,
+.mkp-tag.rule-pair { --c: var(--mkp-pair); }
+
+.mkp-secret.rule-pattern,
+.mkp-masked.rule-pattern,
+.mkp-tag.rule-pattern { --c: var(--mkp-pattern); }
+
+.mkp-secret.is-on {
+  color: color-mix(in srgb, var(--c) 85%, #0f172a);
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  box-shadow: inset 0 -1.5px 0 var(--c);
+}
+
+.mkp-masked {
+  white-space: nowrap;
+  --c: var(--mkp-key);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--c) 85%, #0f172a);
+  background: color-mix(in srgb, var(--c) 11%, transparent);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.mkp-entry.is-active .mkp-masked {
+  animation: mkp-flash 1.2s ease both;
+}
+
+.mkp-kept {
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 0 1px;
+  transition: background-color 0.35s ease;
+}
+
+.mkp-kept.is-on {
+  background: color-mix(in srgb, var(--mkp-kept) 10%, transparent);
+}
+
+.mkp-tag {
+  --c: var(--mkp-key);
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font: 700 0.74rem/1.35 var(--font-mono);
+  color: #fff;
+  background: var(--c);
+  vertical-align: 0.12em;
+}
+
+.mkp-tag.tag-kept {
+  color: var(--mkp-kept);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--mkp-kept) 50%, transparent);
+  font-weight: 600;
+}
+
+/* ── Label + controls ─────────────────────────── */
+
+.mkp-demo .mkp-label {
+  min-height: 3em;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.mkp-count {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mkp) 12%, transparent);
+  font: 700 0.72rem/1.4rem var(--font-mono);
+  color: var(--mkp-ink);
+}
+
+.mkp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mkp-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+}
+
+.mkp-seg,
+.mkp-btn {
+  font: 600 0.76rem var(--font-mono);
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.mkp-seg[aria-pressed='true'] {
+  background: var(--bg-secondary);
+  border-color: color-mix(in srgb, var(--mkp) 45%, transparent);
+  color: var(--mkp-ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.mkp-buttons {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mkp-btn {
+  border-color: var(--border);
+  background: var(--bg-tertiary);
+}
+
+.mkp-seg:hover,
+.mkp-btn:hover {
+  color: var(--mkp-ink);
+}
+
+.mkp-btn:hover {
+  border-color: var(--mkp);
+  background: color-mix(in srgb, var(--mkp) 9%, transparent);
+}
+
+.mkp-seg:focus-visible,
+.mkp-btn:focus-visible {
+  outline: 2px solid var(--mkp);
+  outline-offset: 2px;
+}
+
+@keyframes mkp-flash {
+  0% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (max-width: 640px) {
+  .mkp-demo .mkp-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkp-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkp-demo *,
+  .mkp-demo *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

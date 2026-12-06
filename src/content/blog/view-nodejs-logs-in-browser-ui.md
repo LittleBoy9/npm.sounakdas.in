@@ -2,8 +2,10 @@
 title: "How to View and Search Node.js Logs in a Browser While You Develop"
 description: "Add one import to an Express, NestJS or plain Node.js app to get a local web UI with live, searchable logs, per-request trace IDs and parsed stack traces."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [dev-log-monitor]
 tags: [logging, debugging, express, nestjs, nodejs]
+tldr: "Add import 'dev-log-monitor/auto' to your entry file to capture console and logger output in a local web UI at localhost:3333, with live search, per-request trace IDs, parsed stack traces and breadcrumbs. It masks secrets, listens on localhost only and does nothing in production."
 ---
 
 Add `import 'dev-log-monitor/auto'` as the first line of your app’s entry file. In development it captures every `console.log`, `info`, `warn`, `error` and `debug` call, saves each one to `.dev-log/` as JSON Lines, and serves a live, filterable log viewer at `http://localhost:3333`. When `NODE_ENV=production` it does nothing.
@@ -29,7 +31,8 @@ npm install dev-log-monitor
 echo ".dev-log/" >> .gitignore
 ```
 
-Install it as a regular dependency, not a dev dependency. The import stays in your entry file in every environment, and it simply does nothing in production. As a dev dependency, a production install that omits dev dependencies would fail at that import.
+> [!IMPORTANT]
+> Install it as a regular dependency, not a dev dependency. The import stays in your entry file in every environment, and it simply does nothing in production. As a dev dependency, a production install that omits dev dependencies would fail at that import.
 
 ## Set it up in Express
 
@@ -56,7 +59,20 @@ app.use((err, req, res, next) => {
 app.listen(3012, () => console.log('API listening on http://localhost:3012'))
 ```
 
-On startup it prints `[dev-log] UI available at http://localhost:3333`, and your own `console` output still appears in the terminal as normal. Logs written while it’s still starting up are kept and stored once it’s ready, so there’s nothing to wait for. `expressContextMiddleware()` gives each request a trace ID, returns it in an `X-Trace-Id` response header, and attaches it to every console call made while handling that request. The context comes from `AsyncLocalStorage`, so it survives `await`.
+On startup it prints `[dev-log] UI available at http://localhost:3333`, and your own `console` output still appears in the terminal as normal. This is the real terminal output after one request to `/orders/42` (stack paths shortened):
+
+```terminal title="node server.mjs"
+$ node server.mjs
+API listening on http://localhost:3012
+[[cyan|[dev-log]]] UI available at http://localhost:3333
+fetching order { id: '42' }
+inventory service slow { ms: 840 }
+[[red|Error: order 42 has no line items]]
+[[dim|    at file:///…/server.mjs:10:37]]
+[[dim|    at Layer.handleRequest (…/node_modules/router/lib/layer.js:169:33)]]
+```
+
+ Logs written while it’s still starting up are kept and stored once it’s ready, so there’s nothing to wait for. `expressContextMiddleware()` gives each request a trace ID, returns it in an `X-Trace-Id` response header, and attaches it to every console call made while handling that request. The context comes from `AsyncLocalStorage`, so it survives `await`.
 
 Requesting `/orders/42` produced this error entry (from the UI’s `/api/logs` endpoint, trimmed):
 
@@ -159,6 +175,10 @@ Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by defaul
 Two things matter once real data flows through your dev server.
 
 **Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs and `Bearer` credentials. For a sensitive key, short values are replaced entirely, while longer ones keep their first and last two characters, so `hunter2` is stored as `hu***r2`. Pass `configureMasking({ fullMask: true })` to hide the whole value. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
+
+```demo masking-pipeline title="What the masker stores"
+dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` keeps only its first and last two characters (`hunter2` → `hu***r2`, or `*******` with `fullMask: true`), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
+```
 
 **The UI only listens on `127.0.0.1`.** It has no login and shows everything your app logs, so other machines can’t open it unless you set `DEV_LOG_HOST=0.0.0.0`. That’s useful when the app runs in a container you browse to from the host, but keep it on a trusted network.
 

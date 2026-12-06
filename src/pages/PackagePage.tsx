@@ -44,7 +44,7 @@ export function PackagePage({ packages, site }: PackagePageProps) {
 
   return (
     <>
-      <Seo meta={buildPackageMeta(pkg, site)} />
+      <Seo meta={buildPackageMeta(pkg, site, guides)} />
       <main className="package-page" style={{ '--pkg-color': pkg.color } as React.CSSProperties}>
         <div className="package-page-inner">
           <Link to="/" className="back-link">

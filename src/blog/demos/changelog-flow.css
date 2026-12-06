@@ -1,0 +1,454 @@
+.clf-demo {
+  font-variant-ligatures: none;
+  --clf: #16a34a;
+  --clf-ink: #14532d;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.clf-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.6rem;
+}
+
+.clf-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.clf-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  font: 600 0.75rem var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.clf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--clf);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--clf) 18%, transparent);
+}
+
+.clf-out .clf-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.clf-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--clf) 70%, var(--text-muted));
+}
+
+/* ── Commit list ─────────────────────────────── */
+
+.clf-demo .clf-commits {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem 0.45rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.clf-commit {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 0.55rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, opacity 0.3s ease;
+}
+
+/* git graph line */
+.clf-commit::before {
+  content: '';
+  position: absolute;
+  left: calc(0.5rem + 6px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+
+.clf-commit:first-child::before { top: 0.95rem; }
+.clf-commit:last-child::before { bottom: auto; height: 0.95rem; }
+
+.clf-node {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.12rem;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
+  background: var(--bg-secondary);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.clf-msg {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.clf-subject,
+.clf-footer,
+.clf-mono {
+  font-family: var(--font-mono);
+}
+
+.clf-subject {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.clf-subject span {
+  transition: color 0.3s ease, background-color 0.3s ease, opacity 0.3s ease;
+  border-radius: 4px;
+}
+
+.clf-footer {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  border-left: 2px solid color-mix(in srgb, var(--text-muted) 30%, transparent);
+  padding-left: 0.45rem;
+  transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.clf-status {
+  grid-column: 2;
+  min-height: 1.05rem;
+  font: 600 0.74rem/1.05rem var(--font-mono);
+  color: var(--clf-ink);
+}
+
+.clf-commit.is-done .clf-status::before {
+  content: '→ ';
+}
+
+.clf-commit.is-done .clf-status {
+  animation: clf-fade-in 0.35s ease both;
+}
+
+/* Active commit */
+.clf-commit.is-active {
+  background: color-mix(in srgb, var(--clf) 9%, var(--bg-secondary));
+  border-color: color-mix(in srgb, var(--clf) 35%, transparent);
+}
+
+.clf-commit.is-active .clf-node {
+  border-color: var(--clf);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--clf) 20%, transparent);
+}
+
+/* Processed commits, by outcome */
+.clf-commit.is-done.tone-feat .clf-node,
+.clf-commit.is-done.tone-fix .clf-node {
+  background: var(--clf);
+  border-color: var(--clf);
+}
+
+.clf-commit.is-done.tone-break .clf-node {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.clf-commit.is-done.tone-break .clf-status {
+  color: var(--accent-dark);
+}
+
+.clf-commit.is-done.tone-skip .clf-subject,
+.clf-commit.is-done.tone-drop .clf-subject {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--text-muted);
+}
+
+.clf-commit.is-done.tone-skip .clf-status,
+.clf-commit.is-done.tone-drop .clf-status {
+  color: var(--text-muted);
+}
+
+.clf-commit.is-done.tone-skip .clf-node,
+.clf-commit.is-done.tone-drop .clf-node {
+  border-style: dashed;
+}
+
+.clf-commit.is-active.tone-skip,
+.clf-commit.is-active.tone-drop {
+  background: var(--bg-tertiary);
+  border-color: color-mix(in srgb, var(--text-muted) 35%, transparent);
+}
+
+.clf-commit.is-active.tone-break {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-secondary));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.clf-commit.is-active.tone-break .clf-node {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* Segment transformations */
+.clf-commit.is-active .clf-seg-emoji {
+  background: color-mix(in srgb, #f59e0b 25%, transparent);
+}
+
+.clf-commit.is-done .clf-seg-emoji {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.clf-commit.is-active .clf-seg-pr,
+.clf-commit.is-done .clf-seg-pr {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.clf-commit.is-active .clf-seg-pr {
+  background: var(--accent-soft);
+}
+
+.clf-commit.is-active .clf-seg-bang,
+.clf-commit.is-done .clf-seg-bang {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.clf-commit.is-active .clf-footer {
+  color: var(--accent-dark);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ── Changelog output ─────────────────────────── */
+
+.clf-doc {
+  flex: 1;
+  padding: 0.75rem 0.95rem 0.9rem;
+}
+
+.clf-demo .clf-h2 {
+  margin: 0 0 0.2rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.clf-date {
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.clf-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.clf-section {
+  display: grid;
+  grid-template-rows: 0fr auto;
+  transition: grid-template-rows 0.4s ease;
+}
+
+.clf-section.is-shown {
+  grid-template-rows: 1fr auto;
+}
+
+.clf-collapse {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.clf-demo .clf-h3 {
+  margin: 0;
+  padding-top: 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sec-breaking .clf-h3 {
+  color: var(--accent-dark);
+}
+
+.clf-demo .clf-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clf-entry {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s ease;
+}
+
+.clf-entry.is-shown {
+  grid-template-rows: 1fr;
+}
+
+.clf-entry-text {
+  position: relative;
+  display: block;
+  margin-top: 0.2rem;
+  padding: 0.15rem 0.4rem 0.15rem 1rem;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.clf-entry-text::before {
+  content: '';
+  position: absolute;
+  left: 0.35rem;
+  top: 0.7em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.clf-entry-text strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.clf-ref {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.clf-entry.is-new .clf-entry-text {
+  animation: clf-flash 1.6s ease both;
+}
+
+.clf-demo .clf-empty {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ── Label + controls ─────────────────────────── */
+
+.clf-footer-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.clf-demo .clf-label {
+  flex: 1;
+  min-height: 2.6em;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.clf-count {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--clf) 12%, transparent);
+  font: 700 0.72rem/1.4rem var(--font-mono);
+  color: var(--clf-ink);
+}
+
+.clf-controls {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.clf-btn {
+  font: 600 0.78rem var(--font-mono);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.clf-btn:hover {
+  border-color: var(--clf);
+  color: var(--clf-ink);
+  background: color-mix(in srgb, var(--clf) 10%, transparent);
+}
+
+.clf-btn:focus-visible {
+  outline: 2px solid var(--clf);
+  outline-offset: 2px;
+}
+
+@keyframes clf-fade-in {
+  from { opacity: 0; transform: translateX(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes clf-flash {
+  0% { background: color-mix(in srgb, var(--clf) 22%, transparent); }
+  100% { background: transparent; }
+}
+
+@media (max-width: 640px) {
+  .clf-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clf-arrow svg {
+    transform: rotate(90deg);
+  }
+  .clf-footer-bar {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clf-demo *,
+  .clf-demo *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.clf-commit.is-active.tone-skip .clf-node,
+.clf-commit.is-active.tone-drop .clf-node {
+  border-color: var(--text-muted);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-muted) 18%, transparent);
+}

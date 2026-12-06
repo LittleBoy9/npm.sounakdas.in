@@ -2,8 +2,10 @@
 title: "How to Find the Riskiest Files in Your Codebase from Git History"
 description: "Find churn hotspots, single-owner files and files that always change together with one npx command that reads nothing but your repo’s git log."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [git-vision]
 tags: [git, code-quality, technical-debt, cli, devtools]
+tldr: "Run npx git-vision in a repository. From git history alone it ranks files by churn × size, flags files with a single owner and files that always change together, and scores the repo from 0 to 100. git-vision diff main scores a branch, and its GitHub Action does that on every pull request."
 ---
 
 Run `npx git-vision` inside your repository. It reads your `git log`, ranks files by how often they change multiplied by how big they are, flags files where one person made most of the commits, lists files that keep changing together, and rolls it all into a 0–100 health score. No API tokens, no config file, and nothing leaves your machine.
@@ -37,14 +39,15 @@ npx git-vision
 
 Here is real output from a small test repository with about two years of history from three authors. It is trimmed to the top of the report, with the table borders removed so it fits here:
 
-```text
+```terminal title="git-vision — repository health report"
+$ npx git-vision
 ╭────────────────────────────────────────────╮
 │ git-vision  Repository Health Report       │
 │ 29 commits · 3 contributors · branch: main │
 ╰────────────────────────────────────────────╯
 
-  HEALTH SCORE
-  33/100  F — Critical
+  [[bold|HEALTH SCORE]]
+  [[red|33/100  F — Critical]]
 
   Hotspots      ░░░░░░░░ 0/100
   Bus Factor    ░░░░░░░░ 0/100
@@ -52,9 +55,9 @@ Here is real output from a small test repository with about two years of history
   Code Age      ██░░░░░░ 29/100
   Team          ███████░ 85/100
 
-  * HOTSPOTS
-  File                     Churn   LOC   Authors
-  src/billing/invoice.js      18   317         2
+  [[bold|* HOTSPOTS]]
+  [[dim|File                     Churn   LOC   Authors]]
+  [[red|src/billing/invoice.js      18   317         2]]
   src/api/routes.js           11   130         3
   src/billing/tax.js           9    88         1
   src/ui/Button.jsx            7    66         2
@@ -62,10 +65,10 @@ Here is real output from a small test repository with about two years of history
 
 Below that come sections for bus factor, change coupling, code age, contributors and knowledge loss, and finally a short list of plain-English recommendations, such as:
 
-```text
-  !! src/billing/invoice.js is your #1 hotspot (changed 18 times, 317 lines).
+```terminal title="git-vision — recommendations"
+  [[red|!!]] src/billing/invoice.js is your #1 hotspot (changed 18 times, 317 lines).
      Consider splitting it into smaller modules.
-  !  src/ui/Button.jsx has a sudden spike in changes (5 commits in last 30 days
+  [[yellow|! ]] src/ui/Button.jsx has a sudden spike in changes (5 commits in last 30 days
      vs 0.2/month average). Keep an eye on it.
 ```
 
@@ -79,6 +82,10 @@ Each number has a precise definition. Knowing them stops you from over-reading t
 - **Code age.** Files are bucketed as `ancient` (no change in over a year), `stale` (6 months), `aging` (3 months), `active` or `volatile`. A file is volatile when its commits in the last 30 days are more than twice its monthly average, with at least 3 of them.
 - **Knowledge loss.** For each file, any author who hasn’t touched *that file* in 180 days counts as departed. It doesn’t know who left the company. It tells you nobody who wrote this code has been in it for six months.
 - **Health score.** A weighted blend: hotspots 30%, bus factor 25%, coupling 20%, code age 15%, team distribution 10%. Grades go A (90+), B (75+), C (60+), D (40+) and F. Treat it as a trend to watch, not a verdict.
+
+```demo hotspot-formula title="Hotspot score = churn × size"
+A hotspot score is commits touching the file × its non-empty lines: invoice.js 18 × 317 = 5,706, routes.js 11 × 130 = 1,430, tax.js 9 × 88 = 792 and Button.jsx 7 × 66 = 462, scaled so the top file is 100 (100, 25, 14, 8). Test files count at 0.3×. With --since 6months only recent commits count, and Button.jsx becomes the top hotspot.
+```
 
 ## Ask one question at a time
 
@@ -161,8 +168,9 @@ npx git-vision diff main
 
 It looks at the files your branch changes compared with `main` and flags the risky ones: hotspot files, files with a single owner, files whose usual partners (from the coupling analysis) are missing from the change, very large edits, and branches that touch more than 20 files. The result is a 0–100 risk score with a level from `low` to `critical`. On the test repository from earlier, a three-commit branch touching the two busiest files came out like this (trimmed):
 
-```text
-  PR RISK ANALYSIS
+```terminal title="git-vision diff — pull request risk"
+$ npx git-vision diff main
+  [[bold|PR RISK ANALYSIS]]
 
 ╭────────────────────────╮
 │ Risk: 77/100  CRITICAL │

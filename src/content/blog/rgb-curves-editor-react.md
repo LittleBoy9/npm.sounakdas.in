@@ -2,8 +2,10 @@
 title: "How to Build a Lightroom-Style RGB Curves Editor in React"
 description: "Add a Photoshop/Lightroom-style tone curve editor to a React app, then apply the 256-value lookup tables it produces to an image on a canvas."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [rgb-curve]
 tags: [react, color-grading, canvas, image-editing]
+tldr: "Render <RGBCurve onChange={…} /> to get a Lightroom-style curves editor; every change gives you the control points and a 256-entry lookup table per channel. Run each pixel through those tables with applyLUT to grade an image on a canvas. Use rgb-curve 1.1.0 or later."
 ---
 
 Render `<RGBCurve />` from the rgb-curve package. You get a curves editor with Master, Red, Green and Blue channels, and its `onChange` hands you both the control points and a 256-entry lookup table (LUT) per channel. Running each pixel of an image through those tables applies the grade.
@@ -26,7 +28,8 @@ npm install rgb-curve
 
 React and React DOM 18 or newer are peer dependencies; there are no other dependencies. All styling is done with inline styles, so there’s no CSS file to import.
 
-Make sure you get **1.1.0 or later**. Version 1.0.2 was published without its compiled files, so importing it fails with a “module not found” error. If your lockfile pins it, run `npm install rgb-curve@latest`.
+> [!IMPORTANT]
+> Make sure you get **1.1.0 or later**. Version 1.0.2 was published without its compiled files, so importing it fails with a “module not found” error. If your lockfile pins it, run `npm install rgb-curve@latest`.
 
 ## Render the editor
 
@@ -128,6 +131,10 @@ export function PhotoCurves({ src }: { src: string }) {
 ```
 
 Tested against a grey ramp, the Contrast preset mapped input values 64, 128 and 192 to 48, 128 and 208, and Reset restored them.
+
+```demo rgb-curve-editor title="Curves editor grading a live image"
+The rgb-curve editor wired to a test image on a canvas: drag the Master, Red, Green or Blue curve and the lookup table is applied to every pixel as you edit. Try the Contrast, Fade, Warm and Cool presets, compare against the original, and watch where mid-grey 128 ends up.
+```
 
 A few notes:
 

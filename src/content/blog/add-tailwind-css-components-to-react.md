@@ -2,8 +2,10 @@
 title: "How to Add Ready-Made Tailwind CSS Components to a React App"
 description: "Set up onyxkit in a Tailwind CSS 3 project: the preset and content glob it needs, the token stylesheet, theming with CSS variables, light mode and Next.js."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [onyxkit]
 tags: [react, tailwindcss, ui-components, theming, nextjs]
+tldr: "Install onyxkit, add presets: [onyxkit] and onyxkit’s dist files to your Tailwind CSS 3 config, and import onyxkit/styles once. You get 72 typed React components, themed with CSS variables and working with React 18 or 19."
 ---
 
 Install `onyxkit`, add its Tailwind preset and its files to your Tailwind CSS 3 config, and import `onyxkit/styles` once at your app entry. After that, `import { Button, Card, Dialog } from 'onyxkit'` gives you styled, typed React components whose styling is plain Tailwind class strings, with no CSS-in-JS runtime.
@@ -59,7 +61,8 @@ export default {
 };
 ```
 
-If you leave out the preset, Tailwind finds the class names in onyxkit’s files but has nothing to map them to, so it generates none of the `onyx-*` utilities and the components come out unstyled. If you leave out the `node_modules` glob, Tailwind never sees the classes at all. The preset is the same token config onyxkit builds itself against, so your output matches the library’s.
+> [!WARNING]
+> If you leave out the preset, Tailwind finds the class names in onyxkit’s files but has nothing to map them to, so it generates none of the `onyx-*` utilities and the components come out unstyled. If you leave out the `node_modules` glob, Tailwind never sees the classes at all. The preset is the same token config onyxkit builds itself against, so your output matches the library’s.
 
 In a CommonJS config, use `presets: [require('onyxkit/tailwind-preset')]`. The preset ships with onyxkit 0.2.2 and later. On an older version, upgrade first.
 
@@ -182,6 +185,11 @@ export function BrandedSection() {
 ```
 
 Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. For app-wide theming, the CSS-variable approach is simpler.
+
+```demo onyxkit-playground title="Theme onyxkit with CSS variables"
+Real onyxkit components (Card, Input, Badge, Tabs, Switch, Button and a Dialog) inside a wrapper whose --onyx-accent and --onyx-radius you change with the swatches and slider, plus a data-theme="light" toggle. Every component, including hover states, focus rings and the portaled dialog, restyles live from those variables, and the panel shows the exact attributes applied.
+```
+
 
 ## Next.js App Router
 

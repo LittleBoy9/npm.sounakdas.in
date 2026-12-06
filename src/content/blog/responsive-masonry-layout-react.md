@@ -2,8 +2,10 @@
 title: "How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)"
 description: "Lay out cards and photos of different heights in a Pinterest-style masonry grid in React, add infinite scroll, and virtualize it for thousands of items."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [smart-masonry-grid]
 tags: [react, masonry, layout, virtualization, infinite-scroll]
+tldr: "Wrap your items in <Masonry> from smart-masonry-grid/react: it measures each item and places it in the shortest column, with responsive column counts and infinite scroll through onReachEnd. Use <VirtualMasonry> for thousands of items, keeping only the visible ones in the DOM."
 ---
 
 Wrap your items in `<Masonry>` from `smart-masonry-grid/react`. It measures each child, places it in whichever column is currently shortest, and positions it with a CSS transform, so items of different heights pack together without gaps. For thousands of items, switch to `<VirtualMasonry>`, which only mounts what’s near the visible area.
@@ -18,6 +20,10 @@ Both get you part of the way:
 - **CSS grid** aligns every row, so a short card leaves a gap under it until the tallest card in that row ends.
 
 Native CSS masonry is still working its way through the standards process and browsers. Until it’s available everywhere you need it, a masonry layout means measuring items in JavaScript, which is what this library does. It has no dependencies of its own; it uses the browser’s `ResizeObserver` and `IntersectionObserver`.
+
+```demo masonry-placement title="How shortest-column placement works"
+Ten cards of different heights are placed one at a time into whichever of three columns is currently shortest, with each column's height shown below it, so the columns end up nearly level and the order runs left to right. Next to it, the same cards in CSS column-count: 3 run down the first column instead.
+```
 
 ## Install
 
@@ -79,6 +85,10 @@ If you leave it out, the default is `auto` with a 250px minimum column width. Tw
 - **Breakpoints are measured against the container’s width, not the viewport.** A grid inside a 600px sidebar uses the 600px rule even on a wide screen. That’s usually what you want for a component.
 - **Below the smallest breakpoint, the smallest breakpoint’s value still applies.** The named breakpoints are `sm` = 640, `md` = 768, `lg` = 1024 and `xl` = 1280, so `{ sm: 2, md: 3 }` still gives a 500px-wide container two columns. If you want a single column on phones, add a `0` breakpoint, as in `{ 0: 1, 640: 2, 1024: 3 }` above.
 
+```demo masonry-grid title="Masonry with container-width breakpoints"
+A real smart-masonry-grid layout of cards with different heights. Drag the container-width slider to see the pixel breakpoints switch between one and four columns based on the container, not the window. Append cards to the end or shuffle their heights and the grid re-packs itself.
+```
+
 ## Add infinite scroll with onReachEnd
 
 `onReachEnd` fires when the bottom of the grid comes within `reachEndThreshold` pixels (default 200) of the viewport:
@@ -111,7 +121,8 @@ export function InfiniteGallery({ loadPage }: { loadPage: (page: number) => Prom
 
 It fires once, then re-arms when the number of children changes, so it won’t hammer your API while a page is loading. It also fires whenever the bottom of the grid is already in view, so starting from an empty array loads the first page, and pages keep loading until the screen is full. (That’s how it behaved in a browser test: three pages on load, then one more per scroll to the bottom.)
 
-Items are tracked by position, so **append** new items to the end. That’s also where the entry animation from `animate` is applied.
+> [!TIP]
+> Items are tracked by position, so **append** new items to the end. That’s also where the entry animation from `animate` is applied.
 
 ## Virtualize large lists with VirtualMasonry
 

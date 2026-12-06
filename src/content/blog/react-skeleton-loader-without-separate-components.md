@@ -2,8 +2,10 @@
 title: "How to Add Skeleton Loading Screens in React Without Writing Separate Skeleton Components"
 description: "Wrap a React component in InstaSkeleton and get a shimmer placeholder inferred from its JSX, or describe the exact shape yourself. Setup, gotchas and styling."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [instaskeleton]
 tags: [react, skeleton, loading-state, ui]
+tldr: "Wrap a component in <InstaSkeleton loading={…}> and it draws a shimmer placeholder inferred from the JSX you pass, so there is no separate skeleton component to maintain. Import instaskeleton/styles.css, use optional chaining while data loads, and pass a schema when you need an exact shape."
 ---
 
 Wrap the component in `<InstaSkeleton loading={isLoading}>`. While `loading` is true, it reads the JSX you passed as children and draws matching placeholder bars and blocks; when it turns false, it renders your children untouched. You don’t write a second “skeleton version” of the component.
@@ -30,7 +32,8 @@ It needs React 18 or newer as a peer dependency and has no other dependencies. T
 import 'instaskeleton/styles.css';
 ```
 
-Forget this import and the skeleton renders as invisible, unstyled `div`s. That’s the most common “it doesn’t work” moment.
+> [!WARNING]
+> Forget this import and the skeleton renders as invisible, unstyled `div`s. That’s the most common “it doesn’t work” moment.
 
 ## Infer a skeleton from your JSX
 
@@ -137,6 +140,11 @@ export function ProfileCard({ user }: { user?: User }) {
 With a schema, nothing is inferred from the children, so a child component like `ProfileCardBody` is fine here.
 
 The `calc(100% - 76px)` (avatar plus gap) on the inner group matters. Groups are flex containers, and in a quick browser check, `width: '100%'` squeezed the 64px circle down to 53px wide, while leaving the width off collapsed the text lines to zero. Give the text column an explicit width and the circle stays round.
+
+```demo instaskeleton-card title="Inferred skeleton vs explicit schema"
+A profile card wrapped in InstaSkeleton. Turn loading on and off, and switch between the skeleton inferred from the JSX (a full-width block, two 70% lines and a button block) and the explicit schema, where a 64px circle sits beside two text lines above a 6rem button, matching the loaded card.
+```
+
 
 When `schema` is set it always wins over inference, so you don’t need `infer={false}` as well.
 

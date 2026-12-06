@@ -2,8 +2,10 @@
 title: "How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal"
 description: "Add one import and get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic for your Node.js app. No agent, no browser, no account."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [termiwatch]
 tags: [nodejs, monitoring, performance, event-loop, cli]
+tldr: "Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor."
 ---
 
 Put `import "termiwatch/auto"` at the top of your entry file (or run `npx termiwatch server.js`), and when the app runs in a terminal it switches to a full-screen dashboard of CPU, memory, event loop delay and utilisation, GC pauses, HTTP requests and your own log output. It uses only Node.js built-in APIs, has zero dependencies, and needs no external service.
@@ -65,8 +67,9 @@ stopTermiwatch()
 
 Here is part of a real frame from an Express 5 app that had just served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
 
-```text
- ⚡ termiwatch │ ● RUNNING │ PID 31072 │ v24.22.2 │ ↑ 4s │ express 5.3.0  ✔ 0 er…
+```terminal title="node server.js — termiwatch dashboard"
+$ node server.js
+ ⚡ termiwatch │ [[green|● RUNNING]] │ PID 31072 │ v24.22.2 │ ↑ 4s │ express 5.3.0  ✔ 0 er…
  Overview   Memory & GC   HTTP   Network & Workers   Logs  ← Tab →
 ┌──────────── EVENT LOOP ─────────────┐┌───────────────── GC ──────────────────┐
 │ 20.91ms p99:21.12ms  min:20.15ms  … ││ 5 pauses  avg:0.32ms  max:0.45ms  0/s │
@@ -86,6 +89,7 @@ Here is part of a real frame from an Express 5 app that had just served 41 succe
 
 Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memory & GC, HTTP, Network & Workers, and Logs. While the dashboard is up, your app’s stdout and stderr are captured into the Logs panel instead of scrolling past, and normal output comes back when termiwatch stops.
 
+> [!WARNING]
 > **`q` quits your app, not just the dashboard.** The dashboard puts the terminal in raw mode and handles `q` and Ctrl+C itself by calling `process.exit(0)`. That is usually what you want in development, but don’t expect the server to keep running after you close the view.
 
 ## How to read the numbers
@@ -97,6 +101,10 @@ Two of the panels are easy to misread the first time.
 **Event loop delay includes the 20 ms sampling interval.** termiwatch uses `monitorEventLoopDelay({ resolution: 20 })`, and that histogram measures the full time between samples. So an idle process reads about 20 ms, as in the frame above. Treat 20 ms as the floor and watch how far above it the mean and p99 climb. In the blocking test, the mean jumped to 54 ms and p99 to about 101 ms.
 
 For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is the clearer signal: it has no baseline to subtract.
+
+```demo event-loop-delay title="Why an idle app reads ~20 ms"
+termiwatch's event loop delay is the time between samples taken every 20 ms, so an idle process reads about 20 ms (20.91 ms mean, 21.12 ms p99) while ELU is 1%. When a task blocks 80 ms of every 100 ms, the next sample waits for it to finish: the mean jumps to 54 ms and p99 to about 101 ms, and ELU rises to 0.93 — a clearer signal with no 20 ms baseline to subtract.
+```
 
 The **Handles** line shows how many active handles (servers, sockets, streams and so on) the process holds, plus a trend (`stable`, `rising` or `falling`). A count that keeps rising across identical requests is a cheap early hint of a leak.
 
@@ -135,7 +143,8 @@ server.listen(3001, async () => {
 
 Real output from that script:
 
-```text
+```terminal title="node metrics.js"
+$ node metrics.js
 {
   cpu: 16.3,
   heapUsedMB: 11.3,

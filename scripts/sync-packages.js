@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync, existsSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'fs'
 import { execFileSync } from 'child_process'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { loadPosts } from './lib/posts.js'
+import { generateCovers } from './covers.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -141,12 +142,98 @@ function buildLlmsTxt(packages, posts, site, today) {
   if (posts.length) {
     lines.push(``, `## Blog (${posts.length})`, ``)
     for (const post of posts) {
-      lines.push(`- [${post.title}](${SITE_URL}/blog/${post.slug}): ${post.description} Published ${post.date}.`)
+      lines.push(
+        `- [${post.title}](${SITE_URL}/blog/${post.slug}): ${post.tldr ?? post.description} ` +
+          `Published ${post.date}${post.updated !== post.date ? `, updated ${post.updated}` : ''}.`
+      )
     }
   }
 
-  lines.push(``, `## Optional`, ``, `- [npm profile](${site.author.npm})`, ``)
+  lines.push(
+    ``,
+    `## Optional`,
+    ``,
+    `- [Full text of every blog post](${SITE_URL}/llms-full.txt)`,
+    `- [Blog RSS feed](${SITE_URL}/blog/rss.xml)`,
+    `- [npm profile](${site.author.npm})`,
+    ``
+  )
   return lines.join('\n')
+}
+
+/**
+ * Every post's full text as Markdown, for answer engines that read llms.txt and
+ * follow its links. Terminal colour markers are stripped and each ```demo block
+ * becomes its caption, so it reads like the article does without JavaScript.
+ */
+function buildLlmsFull(posts, site) {
+  const clean = (body) =>
+    body
+      .replace(/```demo [^\n]*\n([\s\S]*?)```/g, (m, caption) => `> ${caption.trim()}\n`)
+      .replace(/```terminal[^\n]*\n/g, '```text\n')
+      .replace(/\[\[[a-z]+\|(.*?)\]\](?!\])/g, '$1')
+      .replace(/^> \[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\n/gm, '')
+      .trim()
+
+  const parts = [
+    `# npm.sounakdas.in blog — full text`,
+    ``,
+    `> Guides for the open source npm packages by ${site.author.name}. Each post below is the complete article.`,
+    ``,
+  ]
+  for (const post of posts) {
+    parts.push(
+      `---`,
+      ``,
+      `# ${post.title}`,
+      ``,
+      `URL: ${SITE_URL}/blog/${post.slug}`,
+      `Published: ${post.date}${post.updated !== post.date ? ` · Updated: ${post.updated}` : ''}`,
+      `Packages: ${post.packages.join(', ')}`,
+      ``,
+      ...(post.tldr ? [`**In short:** ${post.tldr}`, ``] : []),
+      clean(post.body),
+      ``
+    )
+  }
+  return parts.join('\n')
+}
+
+const xmlEsc = (s) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** RSS 2.0 feed of the blog, newest first. */
+function buildRss(posts, site) {
+  const items = posts
+    .map((post) => {
+      const url = `${SITE_URL}/blog/${post.slug}`
+      return [
+        `    <item>`,
+        `      <title>${xmlEsc(post.title)}</title>`,
+        `      <link>${url}</link>`,
+        `      <guid isPermaLink="true">${url}</guid>`,
+        `      <pubDate>${new Date(`${post.date}T00:00:00Z`).toUTCString()}</pubDate>`,
+        `      <description>${xmlEsc(post.tldr ?? post.description)}</description>`,
+        ...post.tags.map((t) => `      <category>${xmlEsc(t)}</category>`),
+        ...(existsSync(join(root, `public/blog/covers/${post.slug}-og.png`))
+          ? [`      <enclosure url="${SITE_URL}/blog/covers/${post.slug}-og.png" type="image/png" length="${statSync(join(root, `public/blog/covers/${post.slug}-og.png`)).size}" />`]
+          : []),
+        `    </item>`,
+      ].join('\n')
+    })
+    .join('\n')
+  const updated = posts.reduce((max, p) => (p.updated > max ? p.updated : max), posts[0]?.updated ?? '')
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n` +
+    `    <title>npm.sounakdas.in blog</title>\n` +
+    `    <link>${SITE_URL}/blog</link>\n` +
+    `    <atom:link href="${SITE_URL}/blog/rss.xml" rel="self" type="application/rss+xml" />\n` +
+    `    <description>Guides for the open source npm packages by ${xmlEsc(site.author.name)}.</description>\n` +
+    `    <language>en-us</language>\n` +
+    (updated ? `    <lastBuildDate>${new Date(`${updated}T00:00:00Z`).toUTCString()}</lastBuildDate>\n` : '') +
+    `${items}\n  </channel>\n</rss>\n`
+  )
 }
 
 /**
@@ -214,7 +301,15 @@ async function main() {
   writeFileSync(join(root, 'public/llms.txt'), buildLlmsTxt(updated, posts, site, today))
   console.log(`  → llms.txt          ${updated.length} packages, ${posts.length} posts`)
 
+  writeFileSync(join(root, 'public/llms-full.txt'), buildLlmsFull(posts, site))
+  console.log(`  → llms-full.txt     ${posts.length} posts`)
+
+  mkdirSync(join(root, 'public/blog'), { recursive: true })
+  writeFileSync(join(root, 'public/blog/rss.xml'), buildRss(posts, site))
+  console.log(`  → blog/rss.xml      ${posts.length} items`)
+
   syncOgImage(updated.length)
+  generateCovers()
 
   console.log(`\nDone. verifiedAt → ${today}\n`)
 }

@@ -1,4 +1,5 @@
-import type { Package, Post, SiteData } from '../types'
+import type { Package, Post, PostBody, SiteData } from '../types'
+import coversWithPng from '../data/covers.json'
 import { faqs } from '../data/faqs'
 
 export const SITE_URL = 'https://npm.sounakdas.in'
@@ -14,6 +15,16 @@ export interface PageMeta {
   canonical: string
   ogType: string
   imageAlt: string
+  /** Absolute URL of the 1200×630 PNG for og:image / twitter:image. Defaults to OG_IMAGE. */
+  image?: string
+  /** Open Graph article metadata (article:published_time etc.) for blog posts */
+  article?: {
+    publishedTime: string
+    modifiedTime: string
+    author: string
+    section?: string
+    tags: string[]
+  }
   robots: string
   jsonLd: Record<string, unknown>
 }
@@ -130,7 +141,8 @@ export function buildHomeMeta(packages: Package[], site: SiteData): PageMeta {
   }
 }
 
-export function buildPackageMeta(pkg: Package, site: SiteData): PageMeta {
+/** `guides` are the blog posts about this package; they're linked as `subjectOf`. */
+export function buildPackageMeta(pkg: Package, site: SiteData, guides: Post[] = []): PageMeta {
   const canonical = `${SITE_URL}/packages/${pkg.id}`
   return {
     title: `${pkg.name} — npm package by ${site.author.name}`,
@@ -142,7 +154,19 @@ export function buildPackageMeta(pkg: Package, site: SiteData): PageMeta {
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
-        packageNode(pkg, canonical),
+        {
+          ...packageNode(pkg, canonical),
+          ...(guides.length
+            ? {
+                subjectOf: guides.map((post) => ({
+                  '@type': 'BlogPosting',
+                  '@id': `${SITE_URL}/blog/${post.slug}#article`,
+                  url: `${SITE_URL}/blog/${post.slug}`,
+                  headline: post.title,
+                })),
+              }
+            : {}),
+        },
         personNode(site),
         {
           '@type': 'BreadcrumbList',
@@ -171,8 +195,13 @@ function postSummaryNode(post: Post, site: SiteData) {
     description: post.description,
     datePublished: post.date,
     dateModified: post.updated,
-    author: { '@id': `${SITE_URL}/#person`, name: site.author.name },
+    author: { '@id': `${SITE_URL}/#person`, name: site.author.name, url: site.author.website },
   }
+}
+
+/** The post's own social card when scripts/covers.js produced a PNG for it, else the site card. */
+function postImage(slug: string): string {
+  return (coversWithPng as string[]).includes(slug) ? `${SITE_URL}/blog/covers/${slug}-og.png` : OG_IMAGE
 }
 
 export function buildBlogIndexMeta(posts: Post[], site: SiteData): PageMeta {
@@ -213,9 +242,19 @@ export function buildBlogIndexMeta(posts: Post[], site: SiteData): PageMeta {
   }
 }
 
-export function buildPostMeta(post: Post, packages: Package[], site: SiteData): PageMeta {
+/**
+ * `body` (when loaded) adds the post's FAQ as FAQPage structured data. The
+ * prerender always has it; on client-side navigation it arrives with the body.
+ */
+export function buildPostMeta(
+  post: Post,
+  packages: Package[],
+  site: SiteData,
+  body?: Pick<PostBody, 'faq'>
+): PageMeta {
   const url = `${SITE_URL}/blog/${post.slug}`
   const related = packages.filter((pkg) => post.packages.includes(pkg.id))
+  const faq = body?.faq ?? []
 
   return {
     title: `${post.title} · ${site.author.name}`,
@@ -223,23 +262,50 @@ export function buildPostMeta(post: Post, packages: Package[], site: SiteData): 
     canonical: url,
     ogType: 'article',
     imageAlt: post.title,
+    image: postImage(post.slug),
     robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    article: {
+      publishedTime: post.date,
+      modifiedTime: post.updated,
+      author: site.author.website,
+      section: related[0]?.name,
+      tags: post.tags,
+    },
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
         {
           ...postSummaryNode(post, site),
           mainEntityOfPage: url,
-          image: OG_IMAGE,
+          image: postImage(post.slug),
           inLanguage: 'en-US',
           keywords: post.tags.join(', '),
+          ...(post.tldr ? { abstract: post.tldr } : {}),
+          wordCount: post.wordCount,
           timeRequired: `PT${post.readingMinutes}M`,
+          ...(related[0] ? { articleSection: related[0].name } : {}),
           publisher: { '@id': `${SITE_URL}/#person` },
           isPartOf: { '@id': `${SITE_URL}/blog#blog` },
           about: related.map((pkg) => ({ '@id': `${SITE_URL}/packages/${pkg.id}` })),
+          ...(faq.length ? { hasPart: { '@id': `${url}#faq` } } : {}),
         },
         ...related.map((pkg) => packageNode(pkg, `${SITE_URL}/packages/${pkg.id}`)),
         personNode(site),
+        ...(faq.length
+          ? [
+              {
+                '@type': 'FAQPage',
+                '@id': `${url}#faq`,
+                url,
+                isPartOf: { '@id': `${url}#article` },
+                mainEntity: faq.map((item) => ({
+                  '@type': 'Question',
+                  name: item.question,
+                  acceptedAnswer: { '@type': 'Answer', text: item.answer },
+                })),
+              },
+            ]
+          : []),
         {
           '@type': 'BreadcrumbList',
           '@id': `${url}#breadcrumb`,

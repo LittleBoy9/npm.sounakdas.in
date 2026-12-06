@@ -44,13 +44,29 @@ function apply(meta: PageMeta) {
   setMeta('meta[property="og:url"]', 'property', 'og:url', meta.canonical)
   setMeta('meta[property="og:title"]', 'property', 'og:title', meta.title)
   setMeta('meta[property="og:description"]', 'property', 'og:description', meta.description)
-  setMeta('meta[property="og:image"]', 'property', 'og:image', OG_IMAGE)
+  setMeta('meta[property="og:image"]', 'property', 'og:image', meta.image ?? OG_IMAGE)
   setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', meta.imageAlt)
 
   setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title)
   setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description)
-  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', OG_IMAGE)
+  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', meta.image ?? OG_IMAGE)
   setMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', meta.imageAlt)
+
+  // article:* tags only exist on blog posts; drop stale ones when navigating away.
+  document.head.querySelectorAll('meta[property^="article:"]').forEach((el) => el.remove())
+  if (meta.article) {
+    const add = (property: string, content: string) => {
+      const el = document.createElement('meta')
+      el.setAttribute('property', property)
+      el.setAttribute('content', content)
+      document.head.appendChild(el)
+    }
+    add('article:published_time', meta.article.publishedTime)
+    add('article:modified_time', meta.article.modifiedTime)
+    add('article:author', meta.article.author)
+    if (meta.article.section) add('article:section', meta.article.section)
+    meta.article.tags.forEach((tag) => add('article:tag', tag))
+  }
 
   const script = document.createElement('script')
   script.type = 'application/ld+json'
@@ -62,9 +78,13 @@ function apply(meta: PageMeta) {
 }
 
 export function Seo({ meta }: SeoProps) {
+  // Keyed on the whole object: a post's FAQ structured data arrives with its body,
+  // after the first render on client-side navigation.
+  const key = JSON.stringify(meta)
   useEffect(() => {
     apply(meta)
-  }, [meta.canonical])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
 
   return null
 }

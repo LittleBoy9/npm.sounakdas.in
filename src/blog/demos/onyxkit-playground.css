@@ -1,0 +1,271 @@
+/* Site-styled chrome around the onyxkit preview. onyxkit's own styles live in
+   onyxkit-playground.tailwind.css (generated, scoped to .onyx-demo). */
+
+.oxp-demo {
+  --oxp: #7b6bf7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  container-type: inline-size;
+}
+
+/* ─── Theme controls ───────────────────────────────────────── */
+
+.oxp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.4rem;
+}
+
+.oxp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: none;
+  min-width: 0;
+}
+
+.oxp-legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font: 600 0.72rem var(--font-mono);
+  color: var(--text-muted);
+}
+
+label.oxp-group .oxp-legend {
+  margin-bottom: 0;
+}
+
+.oxp-swatches {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.oxp-swatch {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.oxp-swatch input,
+.oxp-segment-item input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.oxp-swatch-dot {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--sw);
+  border: 2px solid var(--bg-secondary);
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.oxp-swatch:hover .oxp-swatch-dot {
+  transform: scale(1.06);
+}
+
+.oxp-swatch input:checked + .oxp-swatch-dot {
+  box-shadow: 0 0 0 2px var(--sw);
+}
+
+.oxp-swatch input:focus-visible + .oxp-swatch-dot {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+.oxp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.oxp-radius-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 1.85rem;
+}
+
+.oxp-radius input {
+  width: 9rem;
+  accent-color: var(--oxp);
+}
+
+.oxp-radius input:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.oxp-radius output {
+  min-width: 3.2ch;
+  font: 700 0.8rem var(--font-mono);
+  color: var(--text-primary);
+}
+
+.oxp-segment {
+  display: inline-flex;
+  height: 1.85rem;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+}
+
+.oxp-segment-item {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.oxp-segment-item span {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.75rem;
+  border-radius: 7px;
+  font: 500 0.8rem var(--font-body);
+  color: var(--text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.oxp-segment-item input:checked + span {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.oxp-segment-item input:focus-visible + span {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+/* ─── Preview (the themed wrapper) ─────────────────────────── */
+
+.oxp-preview {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: 14px;
+  /* --onyx-* come from the wrapper's own tokens + inline overrides */
+  background: var(--onyx-ink);
+  color: var(--onyx-text-primary);
+  box-shadow: inset 0 0 0 1px var(--onyx-border-strong);
+  transition: background 0.2s ease;
+}
+
+@container (min-width: 600px) {
+  .oxp-preview {
+    grid-template-columns: 1fr 1fr;
+    padding: 1.1rem;
+  }
+}
+
+.oxp-card-footer {
+  justify-content: flex-end;
+}
+
+.oxp-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-top: 0.4rem;
+}
+
+.oxp-badges {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* onyxkit's dialog is w-full up to max-w-lg, so on a phone it touches both
+   screen edges. Keep a gutter. (Specificity has to beat the scoped utilities.) */
+.onyx-demo.onyx-demo .oxp-dialog[data-slot='content'] {
+  width: calc(100% - 2rem);
+}
+
+/* The dialog footer's buttons stack on narrow screens; give them room */
+.oxp-dialog-footer {
+  gap: 0.5rem;
+}
+
+/* ─── Code readout ─────────────────────────────────────────── */
+
+.oxp-code {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
+.oxp-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  font: 0.72rem var(--font-mono);
+  color: var(--text-muted);
+}
+
+.oxp-reset {
+  font: 600 0.72rem var(--font-mono);
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.oxp-reset:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.oxp-reset:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.oxp-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.oxp-code pre {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  overflow-x: auto;
+  font: 0.78rem/1.6 var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.oxp-code-prop {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.oxp-code-val {
+  color: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oxp-swatch-dot,
+  .oxp-segment-item span,
+  .oxp-preview {
+    transition: none;
+  }
+}

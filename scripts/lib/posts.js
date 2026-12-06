@@ -72,6 +72,9 @@ export function parsePost(source, file) {
     packages: Array.isArray(data.packages) ? data.packages : [],
     tags: Array.isArray(data.tags) ? data.tags : [],
     readingMinutes: Math.max(1, Math.round(words / 220)),
+    wordCount: words,
+    // Optional one- or two-sentence answer shown in a box at the top of the post
+    tldr: typeof data.tldr === 'string' && data.tldr ? data.tldr : undefined,
     draft: data.draft === 'true',
     body,
   }

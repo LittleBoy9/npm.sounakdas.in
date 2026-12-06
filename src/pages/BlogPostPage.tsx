@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Seo } from '../components/Seo'
 import { NotFoundPage } from './NotFoundPage'
-import { findPost, formatDate, getPostBody, loadPostBody } from '../blog/posts'
+import { coverArtUrl, findPost, formatDate, getPostBody, loadPostBody } from '../blog/posts'
+import { enhancePost } from '../blog/enhance'
+import { ReadingProgress } from '../components/ReadingProgress'
 import { buildPostMeta } from '../seo/meta'
 import type { Package, SiteData } from '../types'
 import './BlogPage.css'
@@ -16,6 +18,8 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
   const { slug } = useParams<{ slug: string }>()
   const post = findPost(slug)
   const [, bodyLoaded] = useState(0)
+  const articleRef = useRef<HTMLElement>(null)
+  const proseRef = useRef<HTMLDivElement>(null)
 
   // On a direct visit, main.tsx loads the body before the first render. On
   // client-side navigation, fetch it here and re-render once it arrives.
@@ -28,20 +32,31 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
     }
   }, [post])
 
-  if (!post) return <NotFoundPage />
+  const body = post ? getPostBody(post.slug) : undefined
 
-  const body = getPostBody(post.slug)
+  // Copy buttons, terminal animations and live demos, on top of the static HTML.
+  useEffect(() => {
+    if (!body || !proseRef.current) return
+    return enhancePost(proseRef.current)
+  }, [body])
+
+  if (!post) return <NotFoundPage />
 
   const related = packages.filter((pkg) => post.packages.includes(pkg.id))
 
   return (
     <>
-      <Seo meta={buildPostMeta(post, packages, site)} />
+      <Seo meta={buildPostMeta(post, packages, site, body)} />
+      <ReadingProgress target={articleRef} />
       <main className="blog-page">
-        <article className="blog-post">
+        <article className="blog-post" ref={articleRef}>
           <Link to="/blog" className="blog-back-link">
             ← All posts
           </Link>
+
+          <div className="blog-post-cover">
+            <img src={coverArtUrl(post.slug)} alt="" width={1200} height={630} decoding="async" />
+          </div>
 
           <header className="blog-post-header">
             <h1 className="blog-post-title">{post.title}</h1>
@@ -63,6 +78,13 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
             </div>
           </header>
 
+          {post.tldr && (
+            <aside className="blog-tldr" aria-label="In short">
+              <span className="blog-tldr-label">In short</span>
+              <p>{post.tldr}</p>
+            </aside>
+          )}
+
           {body && body.headings.length > 2 && (
             <nav className="blog-toc" aria-label="On this page">
               <span className="blog-toc-label">On this page</span>
@@ -77,7 +99,7 @@ export function BlogPostPage({ packages, site }: BlogPostPageProps) {
           )}
 
           {body ? (
-            <div className="blog-prose" dangerouslySetInnerHTML={{ __html: body.html }} />
+            <div ref={proseRef} className="blog-prose" dangerouslySetInnerHTML={{ __html: body.html }} />
           ) : (
             <div className="blog-prose blog-prose-loading" aria-busy="true" />
           )}

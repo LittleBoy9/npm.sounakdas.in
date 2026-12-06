@@ -2,8 +2,10 @@
 title: "How to Automatically Capture Console Errors and Failed Requests for Bug Reports"
 description: "Record JavaScript errors, console errors, failed fetch/XHR calls and the clicks before them in the browser, then export a Markdown bug report. No backend."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [ghostbug]
 tags: [debugging, javascript, frontend, qa, error-tracking]
+tldr: "Call ghostbug.init() in the browser and it records uncaught errors, console.error calls and failed fetch or XHR requests, each with the clicks and requests that led up to it. Export everything as a Markdown bug report; nothing is sent to a server."
 ---
 
 Install ghostbug and call `ghostbug.init()` when your app loads. From then on it records uncaught errors, unhandled promise rejections, `console.error` calls and failed `fetch`/`XMLHttpRequest` requests in the page. Each one comes with a trail of the clicks, inputs, navigation and requests that came before it. Call `ghostbug.toMarkdown()`, or click *Copy MD* in its optional widget, to get a bug report you can paste straight into an issue. Nothing is sent to a server.
@@ -91,6 +93,11 @@ Here is real output from a small test checkout page. The user typed an email, cl
 ````
 
 The failed request became its own report (`POST /api/orders → 500`). The input breadcrumb names the field but not what was typed into it.
+
+```demo ghostbug-live title="ghostbug capturing a broken checkout"
+The real ghostbug package running in this page: type an email, click Pay now (a request that fails with a 4xx), log a console error or throw an uncaught TypeError, and watch each one appear as a report with its breadcrumb trail, then copy the Markdown bug report that ghostbug.toMarkdown() generates. Reports stay in memory in this tab and nothing is sent anywhere.
+```
+
 
 ## Add user and release context
 

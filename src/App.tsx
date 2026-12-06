@@ -8,6 +8,7 @@ import { PackagePage } from './pages/PackagePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { BlogIndexPage } from './pages/BlogIndexPage'
 import { BlogPostPage } from './pages/BlogPostPage'
+import { DemoPlayground } from './pages/DemoPlayground'
 import packagesData from './data/packages.json'
 import siteData from './data/site.json'
 import type { Package, SiteData } from './types'
@@ -38,6 +39,7 @@ function App() {
           path="/blog/:slug"
           element={<BlogPostPage packages={packages} site={site} />}
         />
+        {import.meta.env.DEV && <Route path="/__demo/:name" element={<DemoPlayground />} />}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Footer site={site} />

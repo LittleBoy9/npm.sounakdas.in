@@ -2,8 +2,10 @@
 title: "How to Generate a CHANGELOG.md from Git Commits Automatically"
 description: "Turn your Conventional Commits history into a clean CHANGELOG.md with one npx command — no config and no runtime dependencies. Covers release scripts, backfilling old releases, and monorepos."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [changelog-from-commits]
 tags: [changelog, conventional-commits, git, release, cli]
+tldr: "Run npx changelog-from-commits in your repo: it reads the commits since your last tag, groups Conventional Commits by type, links each entry to its PR or commit, and adds a release section to CHANGELOG.md. For releases, run it from npm’s version script so the section is committed with the version bump."
 ---
 
 Run `npx changelog-from-commits` in your repository. It reads every commit since your last git tag, groups [Conventional Commits](https://www.conventionalcommits.org) by type, links each entry to its pull request or commit, and adds a new release section to the top of `CHANGELOG.md`. No config file, and nothing to install first.
@@ -45,24 +47,27 @@ npx changelog-from-commits
 
 By default the range is “last tag to `HEAD`”, and the version in the heading comes from your `package.json` (or `Unreleased` if there isn't one). If your tags look like `v1.2.0`, pass `--tag-prefix v` so compare links and ranges use the right tag names.
 
-Here is real output from a small test repository:
+Here is real output from a small test repository (commit hashes shortened):
 
-```markdown
-## [1.1.0](https://github.com/acme/widgets/compare/v1.0.0...v1.1.0) (2026-12-04)
+```terminal title="changelog-from-commits — dry run"
+$ npx changelog-from-commits --tag-prefix v --dry-run
+[[yellow|Skipped 1 non-conventional commit. Use --include-all to keep them.]]
+[[yellow|Cancelled 1 reverted change against its revert commit.]]
+[[bold|## [1.1.0](https://github.com/acme/widgets/compare/v1.0.0...v1.1.0) (2026-12-06)]]
 
-### ⚠ BREAKING CHANGES
+[[cyan|### ⚠ BREAKING CHANGES]]
 
-* **api:** Node 18 or newer is now required. ([efff5a8](https://github.com/acme/widgets/commit/efff5a8ce6e660e9c65fca45d5b694e2bf2c6953))
+* **api:** Node 18 or newer is now required. ([c885753](https://github.com/acme/widgets/commit/c885753…))
 
-### Features
+[[cyan|### Features]]
 
-* **api:** drop Node 16 support ([efff5a8](https://github.com/acme/widgets/commit/efff5a8ce6e660e9c65fca45d5b694e2bf2c6953))
-* **cli:** add --tag-prefix flag ([2ede38b](https://github.com/acme/widgets/commit/2ede38b3fdf32c91f707a67aa479d500419438c5))
+* **api:** drop Node 16 support ([c885753](https://github.com/acme/widgets/commit/c885753…))
+* **cli:** add --tag-prefix flag ([2b18ac6](https://github.com/acme/widgets/commit/2b18ac6…))
 * **auth:** add OAuth login ([#12](https://github.com/acme/widgets/pull/12))
 
-### Bug Fixes
+[[cyan|### Bug Fixes]]
 
-* **parser:** handle empty commit body ([d34b0ee](https://github.com/acme/widgets/commit/d34b0eea6359e4755370486b568a960979bc39dc))
+* **parser:** handle empty commit body ([20019cb](https://github.com/acme/widgets/commit/20019cb…))
 ```
 
 A few things worth noticing in that output, because they all came from a deliberately messy history:
@@ -72,6 +77,10 @@ A few things worth noticing in that output, because they all came from a deliber
 - **The `✨` gitmoji prefix on the `--tag-prefix` commit was stripped** before parsing, so it still landed under Features.
 - **A `feat: experimental cache` commit and its `git revert` are both missing.** When a commit and its revert are in the same range, the feature never shipped, so both are dropped.
 - **A `wip stuff` commit was skipped** as non-conventional. Pass `--include-all` to collect those into an “Other Changes” section instead.
+
+```demo changelog-flow title="From git log to CHANGELOG.md"
+Seven commits since v1.0.0 become one 1.1.0 section: `wip stuff` is skipped as non-conventional, the ✨ gitmoji is stripped so `feat(cli)` still lands under Features, `feat: experimental cache` and its revert cancel out, `(#12)` turns into a pull-request link, and `feat(api)!` with a `BREAKING CHANGE:` footer is listed twice — the footer text under ⚠ BREAKING CHANGES and the subject under Features.
+```
 
 The generator also never clobbers the file: the new section is inserted after your file's intro text and before the newest existing release. If a heading for that version already exists, it writes nothing and exits with an error.
 
@@ -95,6 +104,7 @@ npm install --save-dev changelog-from-commits
 
 Now `npm version minor` bumps the version, generates the changelog section for it, and commits `CHANGELOG.md` together with the version bump in a single commit, then tags it.
 
+> [!WARNING]
 > **Order matters.** Don't chain it *after* `npm version` (`npm version minor && changelog-from-commits`). By then the new tag already points at `HEAD`, so the range since the last tag is empty and you get a section that says “No notable changes.”
 
 Not using npm's versioning? Pass the version explicitly:

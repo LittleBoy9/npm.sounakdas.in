@@ -29,7 +29,7 @@ export function BlogIndexPage({ site }: BlogIndexPageProps) {
           ) : (
             <div className="blog-index-list">
               {posts.map((post) => (
-                <PostCard key={post.slug} post={post} />
+                <PostCard key={post.slug} post={post} layout="row" />
               ))}
             </div>
           )}

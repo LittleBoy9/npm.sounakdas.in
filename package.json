@@ -9,19 +9,29 @@
     "preview": "vite preview",
     "sync": "node scripts/sync-packages.js",
     "deploy": "node scripts/sync-packages.js && bun run build",
-    "prerender": "node scripts/prerender.js"
+    "prerender": "node scripts/prerender.js",
+    "covers": "node scripts/covers.js"
   },
   "dependencies": {
     "framer-motion": "^12.7.3",
+    "ghostbug": "^0.2.0",
+    "instaskeleton": "^0.1.4",
+    "motion": "^15.0.1",
+    "motionchart": "^0.3.0",
+    "onyxkit": "^0.3.0",
+    "quickfuzz": "^1.0.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.15.0"
+    "react-router-dom": "^7.15.0",
+    "rgb-curve": "^1.1.0",
+    "smart-masonry-grid": "^0.2.1"
   },
   "devDependencies": {
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
     "marked": "^18.4.0",
+    "shiki": "^4.6.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.2"
   }

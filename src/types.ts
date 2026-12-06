@@ -28,7 +28,10 @@ export interface Post {
   packages: string[]
   tags: string[]
   readingMinutes: number
+  wordCount: number
   draft: boolean
+  /** Short answer shown in the "In short" box at the top of the post */
+  tldr?: string
 }
 
 /** A post's rendered content — code-split from its metadata, loaded per post page. */
@@ -36,6 +39,8 @@ export interface PostBody {
   html: string
   /** h2 headings, for the table of contents */
   headings: { id: string; text: string }[]
+  /** Question/answer pairs from the post's "## FAQ" section, for FAQPage structured data */
+  faq: { question: string; answer: string }[]
 }
 
 export interface SiteData {

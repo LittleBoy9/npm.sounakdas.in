@@ -131,6 +131,57 @@
   color: var(--accent);
 }
 
+.blog-post-cover {
+  margin-bottom: 1.75rem;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  aspect-ratio: 12 / 5;
+}
+
+.blog-post-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.blog-tldr {
+  position: relative;
+  margin-bottom: 2rem;
+  padding: 1.1rem 1.25rem 1.1rem 1.35rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-soft), rgba(255, 255, 255, 0.9));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.blog-tldr::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.blog-tldr-label {
+  display: block;
+  font: 700 0.7rem var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+
+.blog-tldr p {
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
 /* ── Prose (rendered markdown) ─────────────────────────── */
 
 .blog-prose {
@@ -168,28 +219,31 @@
   font-weight: 400;
 }
 
-.blog-prose p,
-.blog-prose li {
+/* Element rules are wrapped in :where() so their specificity stays at a bare
+   element (0,0,1): a demo's own class rules always win over article typography. */
+:where(.blog-prose) p,
+:where(.blog-prose) li {
   color: #2f2f33;
 }
 
-.blog-prose a:not(.heading-anchor) {
+/* Not :where()-wrapped: it must beat the global `a` reset. Links inside demos are excluded instead. */
+.blog-prose a:not(.heading-anchor, .post-demo-stage a) {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-color: rgba(203, 56, 55, 0.35);
   text-underline-offset: 3px;
 }
 
-.blog-prose a:not(.heading-anchor):hover {
+.blog-prose a:not(.heading-anchor, .post-demo-stage a):hover {
   text-decoration-color: var(--accent);
 }
 
-.blog-prose ul,
-.blog-prose ol {
+:where(.blog-prose) ul,
+:where(.blog-prose) ol {
   padding-left: 1.4rem;
 }
 
-.blog-prose li + li {
+:where(.blog-prose) li + li {
   margin-top: 0.4rem;
 }
 
@@ -197,7 +251,7 @@
   font-weight: 600;
 }
 
-.blog-prose :not(pre) > code {
+:where(.blog-prose :not(pre)) > code {
   font-family: var(--font-mono);
   font-size: 0.86em;
   padding: 0.12em 0.4em;
@@ -206,21 +260,98 @@
   color: #3f3f46;
 }
 
-.blog-prose pre {
-  background: #111827;
+/* Code blocks: Shiki-highlighted at build time (scripts/lib/markdown.js) */
+.blog-prose .code-block {
+  background: #0d1117;
   border: 1px solid #1f2937;
   border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+}
+
+.code-block-head,
+.terminal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem 0.45rem 1rem;
+  background: #161b22;
+  border-bottom: 1px solid #21262d;
+}
+
+.code-block-lang {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b949e;
+}
+
+.code-copy,
+.terminal-replay {
+  font: 500 0.72rem var(--font-body);
+  color: #c9d1d9;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.code-copy:hover,
+.terminal-replay:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.code-copy:focus-visible,
+.terminal-replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.code-copy.is-done {
+  color: #7ee787;
+  border-color: rgba(126, 231, 135, 0.4);
+}
+
+.blog-prose .code-block pre {
+  margin: 0;
   padding: 1rem 1.15rem;
   overflow-x: auto;
   font-size: 0.86rem;
   line-height: 1.65;
+  background: transparent;
 }
 
-.blog-prose pre code {
+.blog-prose .code-block pre,
+.blog-prose .terminal-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.blog-prose .code-block pre::-webkit-scrollbar,
+.blog-prose .terminal-body::-webkit-scrollbar {
+  height: 8px;
+}
+
+.blog-prose .code-block pre::-webkit-scrollbar-track,
+.blog-prose .terminal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.blog-prose .code-block pre::-webkit-scrollbar-thumb,
+.blog-prose .terminal-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.blog-prose .code-block pre code {
   font-family: var(--font-mono);
-  color: #f1f5f9;
 }
 
+/* Plain blockquotes */
 .blog-prose blockquote {
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
@@ -231,6 +362,230 @@
 .blog-prose blockquote p {
   color: var(--text-primary);
 }
+
+/* Callouts: > [!NOTE] / [!TIP] / [!WARNING] / [!IMPORTANT] / [!CAUTION] */
+.blog-prose .callout {
+  --callout: #2563eb;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--callout) 28%, transparent);
+  background: color-mix(in srgb, var(--callout) 7%, #ffffff);
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem 0.95rem 3rem;
+}
+
+.blog-prose .callout::before {
+  content: 'i';
+  position: absolute;
+  left: 1rem;
+  top: 0.95rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 0.78rem var(--font-mono);
+  color: #fff;
+  background: var(--callout);
+}
+
+.blog-prose .callout-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--callout);
+  margin-bottom: 0.3rem;
+}
+
+.blog-prose .callout > * + * {
+  margin-top: 0.6rem;
+}
+
+.blog-prose .callout p {
+  color: var(--text-primary);
+}
+
+.blog-prose .callout-tip { --callout: #16a34a; }
+.blog-prose .callout-tip::before { content: '✓'; }
+.blog-prose .callout-warning { --callout: #d97706; }
+.blog-prose .callout-warning::before { content: '!'; }
+.blog-prose .callout-important { --callout: #7c3aed; }
+.blog-prose .callout-important::before { content: '★'; font-size: 0.7rem; }
+.blog-prose .callout-caution { --callout: var(--accent); }
+.blog-prose .callout-caution::before { content: '!'; }
+
+/* Terminals: ```terminal blocks, animated by src/blog/enhance.ts */
+.blog-prose .terminal {
+  margin-left: 0;
+  margin-right: 0;
+  background: #0b0f14;
+  border: 1px solid #1f2937;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+
+.terminal-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.terminal-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.terminal-dots i:nth-child(2) { background: #febc2e; }
+.terminal-dots i:nth-child(3) { background: #28c840; }
+
+.terminal-title {
+  flex: 1;
+  text-align: center;
+  font: 500 0.75rem var(--font-mono);
+  color: #8b949e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.terminal-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.blog-prose .terminal-body {
+  margin: 0;
+  padding: 1rem 1.15rem 1.1rem;
+  overflow-x: auto;
+  font: 0.82rem/1.45 var(--font-mono);
+  color: #d1d5db;
+  background: transparent;
+  white-space: pre;
+}
+
+.t-line { display: block; min-height: 1.45em; }
+.t-cmd { color: #f8fafc; }
+.t-prompt { color: #7ee787; font-weight: 700; }
+.t-red { color: #ff7b72; }
+.t-green { color: #7ee787; }
+.t-yellow { color: #e3b341; }
+.t-blue { color: #79c0ff; }
+.t-magenta { color: #d2a8ff; }
+.t-cyan { color: #56d4dd; }
+.t-gray, .t-dim { color: #6e7681; }
+.t-bold { font-weight: 700; color: #f8fafc; }
+
+/* Animation (only once enhance.ts has armed the terminal; static otherwise) */
+.terminal.is-armed .t-line { opacity: 0; }
+
+.terminal.is-playing .t-line {
+  animation: terminal-reveal 1ms linear var(--delay) both;
+}
+
+.terminal.is-playing .t-typed {
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: pre;
+  max-width: 0;
+  animation: terminal-type var(--type) steps(var(--chars)) var(--delay) forwards;
+}
+
+@keyframes terminal-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes terminal-type {
+  to { max-width: calc(var(--chars) * 1ch); }
+}
+
+/* Live demos and animated diagrams: ```demo blocks (src/blog/demos/*.tsx) */
+.blog-prose .post-demo {
+  margin-left: 0;
+  margin-right: 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, var(--accent-soft), transparent 40%),
+    var(--bg-secondary);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.post-demo-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+
+.post-demo-label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.post-demo-stage {
+  padding: 1.25rem 1.1rem;
+  min-height: 120px;
+}
+
+.post-demo-fallback {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.post-demo.is-live .post-demo-fallback {
+  display: none;
+}
+
+.blog-prose .post-demo figcaption {
+  padding: 0.75rem 1.1rem 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Demos bring their own styling. These undo the article's typography for bare
+   elements inside a demo; at element-level specificity (and later in the file)
+   they beat the rules above but never a demo's own class rules. */
+:where(.blog-prose .post-demo-stage) ul,
+:where(.blog-prose .post-demo-stage) ol {
+  padding-left: 0;
+}
+
+:where(.blog-prose .post-demo-stage) li + li {
+  margin-top: 0;
+}
+
+:where(.blog-prose .post-demo-stage) p,
+:where(.blog-prose .post-demo-stage) li {
+  color: inherit;
+}
+
+:where(.blog-prose .post-demo-stage) code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Fallback caption duplicates the figcaption until the demo mounts */
+.post-demo:not(.is-live) figcaption { display: none; }
 
 .blog-prose table {
   width: 100%;
@@ -333,9 +688,14 @@
     font-size: 1rem;
   }
 
-  .blog-prose pre {
-    font-size: 0.8rem;
-    border-radius: 10px;
+  .blog-prose .code-block pre,
+  .blog-prose .terminal-body {
+    font-size: 0.78rem;
+  }
+
+  .blog-post-cover {
+    aspect-ratio: 1200 / 630;
+    border-radius: 14px;
   }
 }
 

@@ -1,0 +1,2665 @@
+# npm.sounakdas.in blog — full text
+
+> Guides for the open source npm packages by Sounak Das. Each post below is the complete article.
+
+---
+
+# How to Add Ready-Made Tailwind CSS Components to a React App
+
+URL: https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: onyxkit
+
+**In short:** Install onyxkit, add presets: [onyxkit] and onyxkit’s dist files to your Tailwind CSS 3 config, and import onyxkit/styles once. You get 72 typed React components, themed with CSS variables and working with React 18 or 19.
+
+Install `onyxkit`, add its Tailwind preset and its files to your Tailwind CSS 3 config, and import `onyxkit/styles` once at your app entry. After that, `import { Button, Card, Dialog } from 'onyxkit'` gives you styled, typed React components whose styling is plain Tailwind class strings, with no CSS-in-JS runtime.
+
+The Tailwind config step is the one that trips people up. If you get it wrong, the components render with almost no styling and nothing warns you. This guide covers it in full, then moves on to using, restyling and theming the components.
+
+## What onyxkit is
+
+[onyxkit](/packages/onyxkit) is a React component library built on Tailwind CSS. It has 72 components: buttons, inputs, cards, dialogs, sheets, menus, tabs, a data table, date picker, command palette, toasts and more. All of them are exported from a single entry point.
+
+A few design decisions shape how you use it:
+
+- **Styles are static Tailwind classes.** Each component builds its class string with a `cn()` helper (`clsx` plus `tailwind-merge`). Nothing injects a stylesheet at render time.
+- **Every colour, radius and duration is a CSS variable** (`--onyx-accent`, `--onyx-radius` and so on). You theme it by overriding variables, not by editing component code.
+- **It’s dark-first.** Light mode is one attribute away.
+- **Every internal part can be restyled** through a typed `classNames` prop or a `data-slot` attribute.
+
+## Requirements
+
+- **React 18 or 19.** The peer range is `^18.0.0 || ^19.0.0` from onyxkit 0.3.0, so Next.js 15 and later work too.
+- **Tailwind CSS 3.** The peer range is `^3.0.0`, and the setup below uses a v3 `tailwind.config.js`.
+- **A browser with `color-mix()`:** Chrome and Edge 111+, Safari 16.2+, Firefox 113+. Every colour token is read through `color-mix()`, which is what lets opacity modifiers like `bg-onyx-accent/10` work on any colour format.
+
+## Step 1: Install the package
+
+```bash
+npm install onyxkit
+```
+
+`clsx`, `tailwind-merge` and `class-variance-authority` come with it as regular dependencies, so there is nothing else to install.
+
+## Step 2: Configure Tailwind (don’t skip this)
+
+The components use utilities such as `bg-onyx-surface`, `text-onyx-text-primary`, `rounded-onyx-lg`, `shadow-onyx-overlay` and `duration-onyx-fast`. Tailwind only generates a class if two things are true:
+
+1. It finds the class name in a file it scans, which is what `content` is for.
+2. The name maps to something in your theme. `onyx-accent` is not a Tailwind default colour, so something has to define it.
+
+onyxkit ships a preset that covers the second point, so your config needs both pieces:
+
+```js
+// tailwind.config.js
+import onyxkit from 'onyxkit/tailwind-preset';
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  presets: [onyxkit],
+  content: [
+    './index.html',
+    './src/**/*.{ts,tsx}',
+    './node_modules/onyxkit/dist/**/*.js',
+  ],
+};
+```
+
+> If you leave out the preset, Tailwind finds the class names in onyxkit’s files but has nothing to map them to, so it generates none of the `onyx-*` utilities and the components come out unstyled. If you leave out the `node_modules` glob, Tailwind never sees the classes at all. The preset is the same token config onyxkit builds itself against, so your output matches the library’s.
+
+In a CommonJS config, use `presets: [require('onyxkit/tailwind-preset')]`. The preset ships with onyxkit 0.2.2 and later. On an older version, upgrade first.
+
+## Step 3: Import the tokens
+
+The `--onyx-*` variables live in a small stylesheet that ships with the package. Import it once, before your own CSS, so your overrides win:
+
+```tsx
+// src/main.tsx
+import 'onyxkit/styles';
+import './index.css'; // your @tailwind base/components/utilities
+```
+
+The same stylesheet also defines the light theme, a reduced-motion rule that collapses the transition tokens, and a few component styles (skeleton shimmer, scrollbar theming, indeterminate progress) that don’t depend on your Tailwind config.
+
+## Use your first components
+
+```tsx
+import {
+  Badge, Button, Card, CardContent, CardDescription,
+  CardFooter, CardHeader, CardTitle, Input, Label,
+} from 'onyxkit';
+
+export function InviteCard() {
+  return (
+    <Card>
+      <CardHeader action={<Badge variant="success">Live</Badge>}>
+        <CardTitle>Invite your team</CardTitle>
+        <CardDescription>They’ll get an email with a sign-in link.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Label htmlFor="email" required>Email</Label>
+        <Input id="email" type="email" placeholder="you@example.com" />
+      </CardContent>
+      <CardFooter>
+        <Button variant="ghost">Cancel</Button>
+        <Button>Send invite</Button>
+      </CardFooter>
+    </Card>
+  );
+}
+```
+
+`Button` takes `variant` (`default`, `outline`, `ghost`, `destructive`), `size` (`sm`, `md`, `lg`) and `radius`. `Badge` variants are `default`, `secondary`, `outline`, `success`, `warning` and `destructive`. `Input` uses `inputSize` rather than `size`, so it doesn’t clash with the native attribute.
+
+Overlays are controlled components. `Dialog` takes `open` and `onClose`. It renders into a portal on `<body>`, traps focus, and closes on Escape or an overlay click:
+
+```tsx
+import { useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'onyxkit';
+
+export function DeleteProject() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button variant="destructive" onClick={() => setOpen(true)}>Delete project</Button>
+      <Dialog open={open} onClose={() => setOpen(false)}>
+        <DialogHeader>
+          <DialogTitle>Delete this project?</DialogTitle>
+          <DialogDescription>This can’t be undone.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="destructive" onClick={() => setOpen(false)}>Delete</Button>
+        </DialogFooter>
+      </Dialog>
+    </>
+  );
+}
+```
+
+## Restyle any internal part
+
+`className` styles a component’s root. To reach the parts inside, most components take a `classNames` map keyed by slot, and the slot names are typed (`ButtonSlot`, `InputSlot`, `DialogSlot` and so on):
+
+```tsx
+<Input
+  inputSize="sm"
+  placeholder="Search projects"
+  startContent={<SearchIcon />}
+  classNames={{ base: 'w-64', input: 'font-mono' }}
+/>
+```
+
+Because the classes go through `tailwind-merge`, yours replace conflicting defaults instead of fighting them on specificity. Every slot also renders a `data-slot` attribute, so you can target parts from plain CSS, for example `[data-slot='startContent'] { opacity: 0.7; }`.
+
+One Tailwind gotcha applies to your own classes too. Opacity modifiers on the `onyx-*` colours must be on Tailwind’s scale (steps of 5). `bg-onyx-accent/10` works, but `bg-onyx-accent/12` silently generates nothing. Use `bg-onyx-accent/[0.12]` for off-scale values.
+
+## Theme it: CSS variables, light mode and ThemeProvider
+
+For an app-wide brand, override the variables in your CSS. Any colour format works:
+
+```css
+:root {
+  --onyx-accent: #cb3837;
+  --onyx-radius: 8px;
+}
+```
+
+Hover and pressed states, the focus ring and the smaller radii are derived from these values, so one change cascades. For light mode, set `data-theme="light"` on `<html>` (or on any wrapper). The neutrals flip and your accent carries over.
+
+To theme a single subtree at runtime, use `ThemeProvider`:
+
+```tsx
+import { Button, ThemeProvider, createTheme } from 'onyxkit';
+
+const brand = createTheme({
+  colors: { accent: '#cb3837' },
+  radius: { base: '4px', lg: '8px' },
+});
+
+export function BrandedSection() {
+  return (
+    <ThemeProvider theme={brand}>
+      <Button>Uses the red accent</Button>
+    </ThemeProvider>
+  );
+}
+```
+
+Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. For app-wide theming, the CSS-variable approach is simpler.
+
+> Real onyxkit components (Card, Input, Badge, Tabs, Switch, Button and a Dialog) inside a wrapper whose --onyx-accent and --onyx-radius you change with the swatches and slider, plus a data-theme="light" toggle. Every component, including hover states, focus rings and the portaled dialog, restyles live from those variables, and the panel shows the exact attributes applied.
+
+
+
+## Next.js App Router
+
+The interactive components (`Dialog`, `Tabs`, `Select`, `ThemeProvider`, `Card` and others) ship with a `"use client"` directive already in the built files. Purely presentational ones like `Badge` and `Input` don’t have it, so they stay on the server. You can import from `onyxkit` directly in a Server Component. Event handlers like `onClick` still need a Client Component, as with any React code.
+
+Import the stylesheet in `app/layout.tsx` (`import 'onyxkit/styles'` before `import './globals.css'`), and add `./app/**/*.{ts,tsx}` and `./components/**/*.{ts,tsx}` to the `content` array above.
+
+## When to use something else
+
+- **You want to own and edit the component source.** [shadcn/ui](https://ui.shadcn.com) copies components into your repo instead of installing a package.
+- **You want behaviour without any styling.** [Headless UI](https://headlessui.com) and [Radix Primitives](https://www.radix-ui.com/primitives) give you accessible, unstyled building blocks to style yourself.
+- **You’re on Tailwind 4.** onyxkit declares Tailwind `^3.0.0` as its peer and its preset is a v3 config, so on Tailwind 4 pick a library built for it.
+
+## FAQ
+
+### Does onyxkit work with React 19 or Next.js 15?
+
+Yes, from version 0.3.0, which declares React `^18.0.0 || ^19.0.0` and runs its full test suite on both. Earlier versions only allowed React 18, so `npm install` in a React 19 project failed with an `ERESOLVE` error. If you see that, upgrade with `npm install onyxkit@latest`.
+
+### Does it work with Tailwind CSS v4?
+
+The package declares Tailwind `^3.0.0` as its peer, and the setup in this guide is for v3’s `tailwind.config.js`. Tailwind 4 isn’t a supported target.
+
+### Why do my onyxkit components look unstyled?
+
+Almost always, the Tailwind config is missing `presets: [onyxkit]` from Step 2, or the `content` glob doesn’t reach `node_modules/onyxkit`. Also check that `onyxkit/styles` is imported, since without it every `var(--onyx-*)` is undefined, and that you’re on onyxkit 0.2.2 or later, which is where the preset first shipped.
+
+### How do I add a dark/light mode toggle?
+
+Toggle `data-theme="light"` on `<html>`. Dark is the default, so removing the attribute switches back. Native controls follow too, because the stylesheet sets `color-scheme` for each mode.
+
+---
+
+Install it with `npm install onyxkit`. Every component has live examples and a full API reference in the [onyxkit docs](https://onyxkit.vercel.app), and the source is on [GitHub](https://github.com/LittleBoy9/onyxkit).
+
+---
+
+# How to Build Animated Charts in React (Bar, Line and Donut)
+
+URL: https://npm.sounakdas.in/blog/animated-charts-in-react
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: motionchart
+
+**In short:** Install motionchart and motion, then render <MotionBar>, <MotionLine> or <MotionPie> with plain data arrays: the charts are SVG and animate in with spring physics by default. Tune the motion with the animation prop, pick one of eight themes, and import the charts from a Client Component in Next.js.
+
+Install `motionchart` and its animation engine with `npm install motionchart motion`, then render `<MotionBar data={...} />` with an array of `{ label, value }` objects. Every chart is plain SVG, and its bars, lines and slices animate in on mount with spring physics by default. You don’t need a CSS file, a canvas or any config.
+
+This guide walks through a bar chart, a line chart and a donut chart, then covers how to tune the motion, theme the charts, and use them in Next.js.
+
+## What motionchart is (and what you need)
+
+[motionchart](/packages/motionchart) is a React chart library built on [Motion](https://motion.dev) (the library formerly called Framer Motion). It ships 14 chart components: `MotionBar`, `MotionLine`, `MotionPie`, `MotionRadar`, `MotionScatter`, `MotionCandlestick`, `MotionGantt`, `MotionTree`, `MotionTreemap`, `MotionRadialTree`, `MotionDendrogram`, `MotionHeatmap`, `MotionFunnel` and `MotionSunburst`.
+
+It is built for charts people *watch*: dashboards, landing pages, slides and reports where the entrance animation is part of the point.
+
+Requirements:
+
+- **React 18 or newer**, plus `react-dom`.
+- **`motion` 11 or newer** as a peer dependency. motionchart imports from `motion/react`, so install it next to the chart library.
+- **No stylesheet.** Charts render with inline SVG attributes and styles, so there is nothing to import besides the components.
+
+```bash
+npm install motionchart motion
+```
+
+## Your first animated bar chart
+
+```tsx
+import { MotionBar, type BarDataPoint } from "motionchart";
+
+const revenue: BarDataPoint[] = [
+  { label: "Jan", value: 42 },
+  { label: "Feb", value: 68 },
+  { label: "Mar", value: 55 },
+  { label: "Apr", value: 91 },
+  { label: "May", value: 73 },
+];
+
+export function RevenueChart() {
+  return (
+    <MotionBar
+      data={revenue}
+      theme="ocean"
+      showValues
+      yAxisLabel="Revenue ($k)"
+      ariaLabel="Monthly revenue, January to May"
+    />
+  );
+}
+```
+
+On mount, each bar grows from the axis one after another (the default stagger is 0.05 s between elements). Hovering a bar scales and brightens it and shows a tooltip. The chart renders at 600 × 400 px unless you pass `width` and `height`.
+
+To make it fill its container instead, use `responsive`. Pass an object to lock an aspect ratio so the height follows the width:
+
+```tsx
+<div style={{ width: "100%" }}>
+  <MotionBar data={revenue} responsive={{ enabled: true, aspectRatio: 16 / 9 }} />
+</div>
+```
+
+Responsive mode measures the parent with a `ResizeObserver`, so the parent needs a real width.
+
+## Line charts and donut charts
+
+`MotionLine` takes one series or an array of series. Each point is `{ x, y }`, and a `y` of `null` leaves a visible gap rather than drawing through missing data. With more than one series, a legend appears automatically, and a crosshair with a multi-series tooltip is on by default.
+
+```tsx
+import { MotionLine, formatCompact, type LineSeries } from "motionchart";
+
+const traffic: LineSeries[] = [
+  {
+    label: "Visitors",
+    data: [
+      { x: "Mon", y: 1200 },
+      { x: "Tue", y: 1850 },
+      { x: "Wed", y: null },
+      { x: "Thu", y: 2100 },
+      { x: "Fri", y: 2600 },
+    ],
+  },
+  {
+    label: "Sign-ups",
+    data: [
+      { x: "Mon", y: 300 },
+      { x: "Tue", y: 420 },
+      { x: "Wed", y: 380 },
+      { x: "Thu", y: 510 },
+      { x: "Fri", y: 640 },
+    ],
+  },
+];
+
+export function TrafficChart() {
+  return (
+    <MotionLine
+      data={traffic}
+      curve="smooth"
+      showArea
+      drawSpeed={1.2}
+      yTickFormat={formatCompact({ locale: "en-US" })}
+      responsive
+    />
+  );
+}
+```
+
+`drawSpeed` is how long, in seconds, the line takes to draw itself (1.5 by default). `curve` can be `"smooth"`, `"linear"` or `"step"`.
+
+`formatCompact` is one of the built-in formatter factories (`formatNumber`, `formatCompact`, `formatCurrency`, `formatPercent`, `formatScientific`, `formatDate`), all thin wrappers around `Intl`. They use the runtime’s default locale unless you pass one. Pinning `locale` keeps axis labels identical on the server and in every visitor’s browser.
+
+For a donut, give `MotionPie` an `innerRadius` between 0 and 1 (a fraction of the outer radius) and a center label:
+
+```tsx
+import { MotionPie } from "motionchart";
+
+export function TrafficSources() {
+  return (
+    <MotionPie
+      data={[
+        { label: "Direct", value: 42 },
+        { label: "Organic", value: 28 },
+        { label: "Referral", value: 18 },
+        { label: "Social", value: 12 },
+      ]}
+      theme="sunset"
+      innerRadius={0.6}
+      padAngle={2}
+      cornerRadius={4}
+      centerLabel="12.4k"
+      centerSubLabel="sessions"
+      legend={{ position: "right" }}
+    />
+  );
+}
+```
+
+> The bar, line and donut charts from this guide rendered live with motionchart. Switch between chart types and built-in themes, and press Replay to watch the spring entrance animation again. Each chart resizes to fit its container.
+
+
+## Tune the animation
+
+The `animation` prop controls entrance motion on every chart. The default is a spring (`stiffness: 120`, `damping: 14`). Lower stiffness and damping give a slower, bouncier entrance. A tween gives you a fixed duration and easing instead:
+
+```tsx
+// Softer, bouncier spring with a longer stagger
+<MotionBar
+  data={revenue}
+  animation={{ type: "spring", stiffness: 80, damping: 10, staggerDelay: 0.08 }}
+/>
+
+// Fixed-duration tween
+<MotionBar
+  data={revenue}
+  animation={{ type: "tween", duration: 0.5, ease: "easeInOut", staggerDelay: 0.03 }}
+/>
+
+// No entrance animation at all
+<MotionBar data={revenue} animation={{ disabled: true }} />
+```
+
+Hover effects are separate. `hover={{ scale: 1.02, brightness: 1.1 }}` tones them down, and `hover={{ enabled: false }}` turns them off.
+
+## Theme your charts
+
+There are eight built-in themes: `midnight` (the default), `sunset`, `ocean`, `forest`, `neon`, `rose`, `ember` and `arctic`. All of them are dark except `arctic`. For your own brand, pass a full `Theme` object:
+
+```tsx
+import { MotionBar, type Theme } from "motionchart";
+
+const brand: Theme = {
+  name: "brand",
+  background: "#ffffff",
+  gridColor: "rgba(15, 23, 42, 0.08)",
+  textColor: "#334155",
+  colors: ["#cb3837", "#2563eb", "#16a34a"],
+  gradients: [{ from: "#cb3837", to: "#f97316" }],
+  tooltipBackground: "#0f172a",
+  tooltipText: "#f8fafc",
+  tooltipBorder: "rgba(15, 23, 42, 0.2)",
+  glowColor: "rgba(203, 56, 55, 0.35)",
+};
+
+export const BrandedChart = () => <MotionBar data={revenue} theme={brand} />;
+```
+
+For one-off tweaks, keep a built-in theme and override pieces of it: `backgroundColor="transparent"`, `textColor`, `gridColor`, `color` (one colour for everything), `colors` (cycled by index) or `gradient={{ from, to, angle }}`. Built-in themes fill bars, slices and funnel stages with gradients. Passing `color` or `colors`, or a `color` on an individual data point, switches those elements to solid fills. That works the same way across the charts as of 0.3.0.
+
+## Add targets, custom tooltips and export
+
+Three props turn a pretty chart into a useful one. `referenceLines` draws goal or threshold lines, `tooltip.render` replaces the built-in tooltip content, and `toolbar` adds a download menu for CSV, SVG and PNG:
+
+```tsx
+<MotionBar
+  data={revenue}
+  referenceLines={[{ value: 60, axis: "y", label: "Target", color: "#22c55e" }]}
+  tooltip={{
+    render: ({ label, value, color }) => (
+      <div>
+        <strong style={{ color }}>{label}</strong>: ${value}k
+      </div>
+    ),
+  }}
+  toolbar={{ enabled: true, png: false, filename: "monthly-revenue" }}
+  onBarClick={(params) => console.log(params)}
+/>
+```
+
+For long series, pass `viewport` to `MotionBar` (vertical bars), `MotionLine`, `MotionCandlestick`, `MotionScatter`, `MotionGantt` or `MotionHeatmap`. Once the data has more than `threshold` points (20 by default), the chart shows a window of it, with scroll-wheel zoom, drag-to-pan and pinch on touch devices. Smaller datasets render normally. Use `true` for the defaults, or an object to add a minimap strip or set the starting window:
+
+```tsx
+<MotionBar data={dailyData} viewport />
+
+<MotionBar data={dailyData} viewport={{ minimap: true, defaultRange: [0, 30] }} />
+```
+
+## Use it in Next.js
+
+The published build has no `"use client"` directive, and the components use hooks. In the App Router, import them from a Client Component. Keep data fetching in the Server Component and pass the data down:
+
+```tsx
+// app/dashboard/revenue-chart.tsx
+"use client";
+
+import { useReducedMotion } from "motion/react";
+import { MotionBar, type BarDataPoint } from "motionchart";
+
+export function RevenueChart({ data }: { data: BarDataPoint[] }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <MotionBar
+      data={data}
+      responsive
+      animation={reduceMotion ? { disabled: true } : undefined}
+    />
+  );
+}
+```
+
+```tsx
+// app/dashboard/page.tsx (a Server Component)
+import { RevenueChart } from "./revenue-chart";
+
+export default async function DashboardPage() {
+  const data = [
+    { label: "Q1", value: 120 },
+    { label: "Q2", value: 185 },
+  ];
+  return <RevenueChart data={data} />;
+}
+```
+
+Server rendering works too. The charts produce valid SVG with `renderToString`, including axis labels and the `aria-label`. Bars and lines start at their pre-animation state in the server HTML and animate once React takes over in the browser.
+
+## When to use something else
+
+motionchart is young (0.3.x) and built around presentation. If you need a long-established, widely used React charting library with a large community, look at [Recharts](https://recharts.org) or [Nivo](https://nivo.rocks). If you are plotting many thousands of points, a canvas-based library such as [Chart.js](https://www.chartjs.org) will usually cope better than any SVG renderer, because every SVG mark is a DOM node. For fully custom visualizations, [D3](https://d3js.org) gives you the low-level building blocks.
+
+## FAQ
+
+### Does motionchart work with the Next.js App Router?
+
+Yes, from a Client Component. Put `"use client"` at the top of the file that imports the chart, and render that component from your server page. The Pages Router, Remix and other SSR setups can import the charts directly.
+
+### Is it written in TypeScript?
+
+Yes. Every component’s props and every data shape are exported from the package root (`MotionBarProps`, `BarDataPoint`, `LineSeries`, `Theme`, `ViewportConfig` and so on). From 0.3.0, `tooltip` and `viewport` accept booleans as well as config objects, so `tooltip={false}` and `viewport` both type-check.
+
+### Does it respect prefers-reduced-motion?
+
+Not automatically. motionchart doesn’t read the setting itself, so pair Motion’s `useReducedMotion()` hook with `animation={{ disabled: true }}`, as in the Next.js example above.
+
+### How do I make charts match a light or dark UI?
+
+Use `arctic` for light backgrounds and any of the other seven themes for dark ones, or switch the `theme` prop based on your app’s colour mode. If your page already has a background, `backgroundColor="transparent"` lets the chart sit on it.
+
+---
+
+Install it with `npm install motionchart motion`. The full prop reference for all 14 charts is in the [README on npm](https://www.npmjs.com/package/motionchart).
+
+---
+
+# How to Automatically Capture Console Errors and Failed Requests for Bug Reports
+
+URL: https://npm.sounakdas.in/blog/capture-console-errors-failed-requests-bug-reports
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: ghostbug
+
+**In short:** Call ghostbug.init() in the browser and it records uncaught errors, console.error calls and failed fetch or XHR requests, each with the clicks and requests that led up to it. Export everything as a Markdown bug report; nothing is sent to a server.
+
+Install ghostbug and call `ghostbug.init()` when your app loads. From then on it records uncaught errors, unhandled promise rejections, `console.error` calls and failed `fetch`/`XMLHttpRequest` requests in the page. Each one comes with a trail of the clicks, inputs, navigation and requests that came before it. Call `ghostbug.toMarkdown()`, or click *Copy MD* in its optional widget, to get a bug report you can paste straight into an issue. Nothing is sent to a server.
+
+This guide covers what it captures, how to cut the noise, and how to get the reports out.
+
+## Why capture bug context automatically?
+
+Most “can’t reproduce” tickets aren’t missing effort. They’re missing context. The person who hit the bug saw a broken screen. The useful facts were in DevTools, which they didn’t have open: the 500 from `/api/orders`, the `TypeError` two seconds later, and the button they clicked first.
+
+[ghostbug](/packages/ghostbug) keeps a rolling record of those signals in the page. When something breaks, the report already holds the error, the steps that led to it, and the page details (URL, browser, viewport). It is built for development, staging and QA sessions, where you want that context without setting up an account or a server.
+
+## Install and initialise
+
+```bash
+npm install ghostbug
+```
+
+```js
+import ghostbug from "ghostbug";
+
+ghostbug.init();
+```
+
+Call `init()` once, as early as you can, so the breadcrumb trail starts at page load. Calling it a second time does nothing until you call `ghostbug.destroy()`. The package has ESM and CommonJS builds, type declarations, and no dependencies. Importing it is safe during server-side rendering, but `init()` touches `window` and `document`, so call it only in the browser.
+
+Without a bundler, load the IIFE build. It exposes a global `ghostbug` object whose API lives under `.default`:
+
+```html
+<script src="https://unpkg.com/ghostbug/dist/index.iife.js"></script>
+<script>
+  ghostbug.default.init({ widget: true });
+</script>
+```
+
+## What gets captured
+
+ghostbug keeps two kinds of records. **Reports** are the bugs themselves. **Breadcrumbs** are the trail of events, and each new report takes a copy of the most recent breadcrumbs (20 by default).
+
+| Source | Becomes a report | Kept as a breadcrumb |
+|---|---|---|
+| Uncaught errors (`window.onerror`) and unhandled rejections | Yes, with message, stack, file and line | Yes |
+| `console.error` | Yes, with every argument serialised to JSON | Yes |
+| `console.warn` | No | Yes |
+| `fetch` / XHR | Only on status 400+ or a failed request | Every completed request, with its status |
+| Clicks | No | CSS selector and up to 100 characters of the element’s text |
+| Typing (`input`/`change`) | No | Element tag, `id` and `type`. **Never the value.** |
+| Scroll, resize, back/forward, hash changes, tab visibility | No | Yes |
+| Long tasks of 50 ms or more | Yes, where the browser supports the Long Tasks API | Yes |
+| FCP, LCP, layout shifts above 0.1 | No | Yes |
+| Heap usage (Chromium’s `performance.memory`), every 10 s | When usage reaches 90% of the limit, or has grown 50% since `init()` | Yes |
+
+Every report also gets a `context` snapshot: URL, referrer, user agent, language, viewport, screen size and device pixel ratio.
+
+The wrappers it installs pass everything through. Your `console.error` still prints, and `fetch` still resolves with the same `Response` or rejects with the same error. `destroy()` puts the original functions back.
+
+## What a report looks like
+
+Here is real output from a small test checkout page. The user typed an email, clicked *Pay now*, the `POST /api/orders` call returned a 500, and the app logged the failure. The events were scripted in jsdom, so they all share one timestamp. The excerpt shows the second of the two reports, with the browser line and the user and tag sections trimmed:
+
+````markdown
+## 2. Console error: "Payment failed"
+
+- **Type:** console
+- **Time:** 2026-12-04T03:07:21.612Z
+- **Occurrences:** 1
+- **URL:** https://shop.example.com/checkout
+- **Viewport:** 1024x768
+
+### Console Output
+
+```
+"Payment failed"
+{"code":"card_declined"}
+```
+
+### Breadcrumbs
+
+| Time | Category | Event |
+|------|----------|-------|
+| 03:07:21 | interaction | Input on input#email[type="email"] |
+| 03:07:21 | click | Clicked button "Pay now" |
+| 03:07:21 | network | POST /api/orders -> 500 |
+| 03:07:21 | console | console.error: "Payment failed", {"code":"card_declined"} |
+````
+
+The failed request became its own report (`POST /api/orders → 500`). The input breadcrumb names the field but not what was typed into it.
+
+> The real ghostbug package running in this page: type an email, click Pay now (a request that fails with a 4xx), log a console error or throw an uncaught TypeError, and watch each one appear as a report with its breadcrumb trail, then copy the Markdown bug report that ghostbug.toMarkdown() generates. Reports stay in memory in this tab and nothing is sent anywhere.
+
+
+
+## Add user and release context
+
+`setUser` attaches an object to every report. `setTags` merges key–value pairs into the tags already set:
+
+```js
+ghostbug.setUser({ id: "user-42", plan: "pro" });
+ghostbug.setTags({ environment: "staging", release: "2.1.0" });
+```
+
+Both appear in the JSON and in the Markdown export, so only put things there that you’re happy to see pasted into an issue tracker.
+
+## Cut the noise
+
+Three things keep a long session readable.
+
+**Deduplication.** A repeat of the same error, console message or failed request doesn’t create a new report. It increments that report’s `count` instead. Errors match on name, message and top stack frame. Console messages match on level and arguments. Requests match on method, URL and status.
+
+**Rate limiting.** By default ghostbug accepts at most 10 captured events per second, so an error inside an animation loop can’t flood the store. Repeats count towards that limit, and events over it are dropped completely. Adjust it with `rateLimit: { maxEvents, windowMs }`. Separately, `maxReports` (default 50) caps storage, and the oldest reports drop off first.
+
+**`beforeReport`.** It runs on every *new* report before it is stored. Return `false` or `null` to drop the report, or return a modified report to store that instead:
+
+```js
+ghostbug.init({
+  beforeReport(report) {
+    // Benign browser noise
+    if (report.payload.kind === "console" &&
+        report.payload.args.some((a) => a.includes("ResizeObserver loop"))) {
+      return false;
+    }
+    // Expected when a session times out
+    if (report.payload.kind === "network" && report.payload.status === 401) {
+      return false;
+    }
+    return report;
+  },
+});
+```
+
+`report.payload.kind` tells you which payload you have (`"error"`, `"console"`, `"network"`, `"performance"` or `"memory"`), and TypeScript narrows the type when you check it. You can also turn whole collectors off, for example `collectors: { performance: false, memory: false }`.
+
+## Get the reports out
+
+```js
+ghostbug.getReports();          // array of report objects
+ghostbug.toMarkdown();          // one Markdown document covering every report
+ghostbug.download();            // saves ghostbug-report.json
+ghostbug.download("bugs.json"); // custom file name
+```
+
+For testers, the widget is usually easier. It is a floating button with a live count. Clicking it opens a panel listing each report, with *Copy MD* and *Export* buttons. It renders inside a closed Shadow DOM, so your CSS and its CSS don’t affect each other:
+
+```js
+ghostbug.init({
+  widget: { position: "bottom-left", collapsed: true },
+});
+```
+
+To forward bugs somewhere as they happen, subscribe with `onBug`. It fires once per new report, not on repeats, and returns an unsubscribe function:
+
+```js
+const stop = ghostbug.onBug((report) => {
+  navigator.sendBeacon("/internal/qa-bugs", JSON.stringify(report));
+});
+```
+
+`sendBeacon` is a good fit here because ghostbug only wraps `fetch` and XHR, so your own reporting call never appears in the reports. If you forward to a third party, check what the report contains first.
+
+### React and Next.js
+
+Initialise in an effect and tear down in its cleanup. Register `onBug`, `setUser` and `setTags` inside the same effect, after `init()`, because `destroy()` clears them:
+
+```tsx
+"use client";
+import { useEffect } from "react";
+import ghostbug from "ghostbug";
+
+export function Ghostbug() {
+  useEffect(() => {
+    ghostbug.init({ widget: process.env.NODE_ENV !== "production" });
+    return () => ghostbug.destroy();
+  }, []);
+  return null;
+}
+```
+
+That pattern also survives React Strict Mode’s double-run of effects in development: `destroy()` resets everything, so the second `init()` starts cleanly.
+
+## When to use something else
+
+ghostbug keeps everything in the current tab, in memory. A reload clears it, and it never sees what happened in anyone else’s browser. That is the point for QA and staging, but it isn’t production monitoring.
+
+- **For errors from real users in production**, use a hosted error tracker such as [Sentry](https://sentry.io). It collects events on a server, groups them across users and releases, alerts you, and resolves minified stack traces with source maps.
+- **To watch what the user saw**, use a session-replay tool such as [LogRocket](https://logrocket.com). Replays show the screen. ghostbug records text breadcrumbs.
+
+## FAQ
+
+### Does ghostbug send data anywhere?
+
+No. Reports live in memory in the page and leave only when you call `toMarkdown()`, `getReports()` or `download()`, use the widget, or forward them yourself from `onBug`. The SDK doesn’t make network requests or use `localStorage`.
+
+### Does it record what users type?
+
+Not the values. Input and change events record the element’s tag, `id` and `type`, for example `input#email[type="email"]`. Click breadcrumbs do include up to 100 characters of the clicked element’s text, and console reports include whatever you passed to `console.error`. Don’t log secrets.
+
+### Why don’t `console.warn` calls show up as reports?
+
+By design. Warnings are kept as breadcrumbs, so they appear in the trail of the next real report without each one becoming a bug of its own. Only `console.error` creates a report.
+
+### Will it interfere with my fetch calls or other error handlers?
+
+It wraps `fetch`, `XMLHttpRequest.prototype.open`/`send`, `console.error`/`console.warn` and `window.onerror`. Responses, rejections and console output pass through unchanged, and an `onerror` handler you set before `init()` is still called. `destroy()` restores the originals. Initialise it before other code replaces those functions, so the chain stays intact.
+
+---
+
+Install it with `npm install ghostbug`. Docs are at [littleboy9.github.io/ghostbug](https://littleboy9.github.io/ghostbug/), and the source is on [GitHub](https://github.com/LittleBoy9/ghostbug).
+
+---
+
+# How to Add Colored Log Levels to Node.js Console Output
+
+URL: https://npm.sounakdas.in/blog/colored-log-levels-nodejs-console
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: logpaint
+
+**In short:** createLogger() gives you log.info, success, warn, error and debug with coloured [LEVEL] prefixes, optional timestamps, custom levels and minLevel filtering, with no dependencies. From 1.1.0, warn and error go to stderr and colours are only added when the output is a terminal.
+
+Install logpaint, call `createLogger()` once, and log with `log.info()`, `log.success()`, `log.warn()`, `log.error()` and `log.debug()`. Each line gets a colored, bracketed level prefix like `[WARN]`, and you can add timestamps, your own levels (`log.http()`, `log.db()`) and a minimum level with a few options. There are no runtime dependencies, and it ships ESM, CommonJS and TypeScript types.
+
+This guide covers the basic setup, filtering and runtime level switching, custom levels, and the handful of behaviours worth knowing before you adopt it.
+
+## Why not plain console.log or a full logger?
+
+Plain `console.log` gives every line the same weight, so warnings and errors are easy to miss in a busy terminal. You can paste ANSI escape codes or use a color library, but then you’re writing your own level prefixes, timestamp formatting and “hide debug output unless I ask for it” logic.
+
+Full logging libraries such as pino and winston solve a different problem. They produce structured output, ship logs to files or services, and are built for production. For a CLI tool, a script, or a dev server where the reader is a person looking at a terminal, that is often more than you need.
+
+[logpaint](/packages/logpaint) is the small layer in between: readable, colored, leveled lines on the console, configured in one place.
+
+## What you need
+
+- **Node.js 14 or newer.**
+- Works with both `import` and `require()`.
+
+```bash
+npm install logpaint
+```
+
+## Basic usage
+
+```js
+import { createLogger } from 'logpaint'
+
+const log = createLogger()
+
+log.info('Server started on port 3000')
+log.success('Database connected')
+log.warn('Deprecated API endpoint used')
+log.error('Failed to read config file')
+log.debug('Cache miss for key', 'user:42')
+```
+
+In a terminal it prints:
+
+```text
+$ node app.js
+[INFO] Server started on port 3000
+[SUCCESS] Database connected
+[WARN] Deprecated API endpoint used
+[ERROR] Failed to read config file
+[DEBUG] Cache miss for key user:42
+```
+
+The prefix is followed by a single space and is not padded, so messages don’t line up in a column. Multiple arguments are joined with spaces, as in the last line.
+
+With CommonJS, the only difference is the import:
+
+```js
+const { createLogger } = require('logpaint')
+```
+
+## Add timestamps
+
+Pass `timestamp: true` to prefix every line with the local date and time (to the second), shown in a dimmed color:
+
+```js
+const log = createLogger({ timestamp: true })
+log.info('Request received')
+```
+
+```text
+2026-12-04 08:29:31 [INFO] Request received
+```
+
+## Filter by level, and change it at runtime
+
+Each level has a priority, and `minLevel` hides everything below the one you pick:
+
+| Level     | Color   | Priority |
+|-----------|---------|----------|
+| `debug`   | magenta | 0        |
+| `info`    | cyan    | 1        |
+| `success` | green   | 1        |
+| `warn`    | yellow  | 2        |
+| `error`   | red     | 3        |
+
+`createLogger({ minLevel: 'warn' })` shows only warnings and errors. Because `info` and `success` share priority 1, `minLevel: 'success'` also shows `info`.
+
+`log.setLevel()` changes the threshold on the fly. That makes it easy to switch on debug output in a running server without restarting it. Here a signal flips it:
+
+```js
+const { createLogger } = require('logpaint')
+
+const log = createLogger({ timestamp: true, minLevel: 'info' })
+
+let verbose = false
+process.on('SIGUSR2', () => {
+  verbose = !verbose
+  log.setLevel(verbose ? 'debug' : 'info')
+  log.info(`debug logging ${verbose ? 'on' : 'off'}`)
+})
+```
+
+Running that with a timer calling `log.debug()` every 100 ms, then sending `kill -USR2 <pid>` twice, printed only the ticks logged while verbose mode was on:
+
+```text
+2026-12-04 08:35:37 [INFO] debug logging on
+2026-12-04 08:35:37 [DEBUG] tick 3
+2026-12-04 08:35:37 [DEBUG] tick 4
+2026-12-04 08:35:37 [INFO] debug logging off
+```
+
+## Add your own log levels
+
+`levels` adds methods alongside the built-in ones. Give each a color name, or an object with `color`, an optional `prefix` and an optional `priority`:
+
+```ts
+import { createLogger } from 'logpaint'
+
+export const log = createLogger({
+  timestamp: true,
+  levels: {
+    http: 'brightBlue',                                   // shorthand
+    db: { color: 'brightMagenta', prefix: 'DATABASE' },   // custom label
+    audit: { color: 'brightYellow', priority: 3 },        // survives minLevel: 'warn'
+  },
+})
+
+log.http('GET /api/users 200 12ms')
+log.db('SELECT * FROM users took 4ms')
+log.audit('admin deleted user 42')
+```
+
+```text
+2026-12-04 08:29:31 [HTTP] GET /api/users 200 12ms
+2026-12-04 08:29:31 [DATABASE] SELECT * FROM users took 4ms
+2026-12-04 08:29:31 [AUDIT] admin deleted user 42
+```
+
+Available colors are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` and `white`, plus a `bright` variant of each (`brightBlue`, `brightRed` and so on).
+
+Custom levels **default to priority 1**, the same as `info`. If you set `minLevel: 'warn'`, `log.http()` goes quiet too. Give a level an explicit `priority` when it needs to stay visible, as `audit` does above.
+
+In TypeScript, the custom methods are typed. `log.http()` autocompletes, a typo such as `log.htp()` is a compile error, and an unknown color name is rejected. One quirk (still present in 1.1.0): if the same `createLogger` call sets `minLevel` to a **built-in** level and also defines custom `levels`, TypeScript infers the wrong type and reports the custom levels as unknown. It happens in both TypeScript 5.9 and 7.0. Passing the level names explicitly fixes it:
+
+```ts
+const log = createLogger<'http' | 'db'>({
+  minLevel: 'debug',
+  levels: { http: 'brightBlue', db: 'brightMagenta' },
+})
+```
+
+## Errors go to stderr, and colors only reach a terminal
+
+From version 1.1.0, `debug`, `info` and `success` are written to stdout and `warn` and `error` to stderr, the same split as `console.log` and `console.error`. So `node app.js 2> errors.log` captures only the problems. Custom levels follow their priority: 2 (warn) and above go to stderr, so the `audit` level above does too. Set `stream: 'stdout'` or `stream: 'stderr'` on a level to choose yourself.
+
+Colors are only written when the output is a terminal. Piped into a file, `grep`, CI or a log collector, lines come out as plain text with no escape codes. Each stream is checked on its own, so `node app.js > out.log` gives you a plain file while errors still show in color in your terminal. `FORCE_COLOR=1` turns colors on anyway, `NO_COLOR` turns them off, and the `colors` option (`true`, `false` or `'auto'`) overrides both:
+
+```js
+const log = createLogger({ colors: false }) // never color, e.g. for test snapshots
+```
+
+> From logpaint 1.1.0, debug, info and success are written to stdout and warn and error to stderr, and each stream is colored only if it is a terminal. With `node app.js > out.log` the file gets plain [INFO]/[SUCCESS]/[DEBUG] lines with no escape codes while [WARN] and [ERROR] still appear in color in the terminal; `2> errors.log` captures only the warnings and errors, as plain text.
+
+
+## Things to know before you adopt it
+
+These come from running version 1.1.0 and reading its source:
+
+- **Objects are converted with `String()`.** `log.info('user', { id: 42 })` prints `[INFO] user [object Object]`. Wrap them yourself with `JSON.stringify(obj)` or `util.inspect(obj)`. An `Error` prints as `Error: message` without its stack, so log `err.stack` when you need the trace.
+- **Overriding a built-in level resets its priority.** `levels: { error: 'brightRed' }` recolors errors but gives them priority 1, so `minLevel: 'warn'` would hide them. Pass `{ color: 'brightRed', priority: 3 }` to keep the original behaviour.
+
+## When to use something else
+
+- **Production services** that ship logs to files, aggregators or observability tools: use [pino](https://getpino.io) or [winston](https://github.com/winstonjs/winston). Both write structured logs and support transports. Add `pino-pretty` if you also want readable output in development.
+- **Library debug output** that users switch on per module: the [debug](https://www.npmjs.com/package/debug) package and its `DEBUG=app:*` namespaces are the long-standing convention.
+- **Coloring a single string**: recent Node.js versions include `util.styleText()`, so you may not need a dependency at all.
+
+## FAQ
+
+### How do I log objects with logpaint?
+
+Turn them into strings first. `log.info('payload', JSON.stringify(data))` gives compact one-line output, and `util.inspect(data, { depth: null })` gives Node’s usual pretty form. Passing the object directly prints `[object Object]`.
+
+### Does logpaint write errors to stderr?
+
+Yes, from version 1.1.0: `warn` and `error` go to stderr, everything else to stdout. Earlier versions wrote every level to stdout, so upgrade if `2>` isn’t catching your errors.
+
+### How do I turn colors off?
+
+You usually don’t need to: they’re only added when the output is a terminal. To force it either way, set `NO_COLOR=1` or `FORCE_COLOR=1`, or pass `colors: false` / `colors: true` to `createLogger`.
+
+### Can I change the color or label of a built-in level?
+
+Yes. Define it under `levels` with the same name, for example `levels: { info: { color: 'blue', prefix: 'NOTE' } }`. Include `priority` if you filter by level, because an override without one falls back to priority 1.
+
+### Does it work with TypeScript?
+
+Yes. It ships its own declarations for both the ESM and CommonJS builds, and custom levels become typed methods on the logger. See the `minLevel` note above for the one case that needs an explicit type parameter.
+
+---
+
+Install it with `npm install logpaint`. Docs are at [littleboy9.github.io/logpaint](https://littleboy9.github.io/logpaint/), and source and issues are on [GitHub](https://github.com/LittleBoy9/logpaint).
+
+---
+
+# How to Find the Riskiest Files in Your Codebase from Git History
+
+URL: https://npm.sounakdas.in/blog/find-risky-files-in-git-history
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: git-vision
+
+**In short:** Run npx git-vision in a repository. From git history alone it ranks files by churn × size, flags files with a single owner and files that always change together, and scores the repo from 0 to 100. git-vision diff main scores a branch, and its GitHub Action does that on every pull request.
+
+Run `npx git-vision` inside your repository. It reads your `git log`, ranks files by how often they change multiplied by how big they are, flags files where one person made most of the commits, lists files that keep changing together, and rolls it all into a 0–100 health score. No API tokens, no config file, and nothing leaves your machine.
+
+The rest of this guide shows what the output means, how to ask one question at a time, and how to run it in CI.
+
+## Why git history finds risk that linters miss
+
+A linter looks at one snapshot of the code. Your git history records how the code has *behaved*: which files get edited every sprint, who edits them, and which files are always touched in the same commit. That is the idea behind Adam Tornhill’s *Your Code as a Crime Scene*, and [git-vision](/packages/git-vision) is built on that approach.
+
+Three questions come out of history cheaply:
+
+- **Where will the next bug be?** A large file that changes constantly is a better bet than a large file nobody touches.
+- **Who can maintain this?** If one person made almost every commit to `billing/invoice.js`, that knowledge lives in one head.
+- **What is secretly connected?** Two files in different folders that change together in commit after commit have a dependency your import graph doesn’t show.
+
+You could answer all three with `git log`, `git shortlog` and a spreadsheet. git-vision does the counting for you.
+
+## What you need
+
+- **Node.js 18 or newer** and `git` on your `PATH`.
+- **A repository with real history.** In CI, that means a full clone, not a shallow one. A depth-1 checkout has one commit, so every file looks brand new and single-owner.
+
+## Run your first analysis
+
+From the root of any git repository:
+
+```bash
+npx git-vision
+```
+
+Here is real output from a small test repository with about two years of history from three authors. It is trimmed to the top of the report, with the table borders removed so it fits here:
+
+```text
+$ npx git-vision
+╭────────────────────────────────────────────╮
+│ git-vision  Repository Health Report       │
+│ 29 commits · 3 contributors · branch: main │
+╰────────────────────────────────────────────╯
+
+  HEALTH SCORE
+  33/100  F — Critical
+
+  Hotspots      ░░░░░░░░ 0/100
+  Bus Factor    ░░░░░░░░ 0/100
+  Coupling      ████████ 100/100
+  Code Age      ██░░░░░░ 29/100
+  Team          ███████░ 85/100
+
+  * HOTSPOTS
+  File                     Churn   LOC   Authors
+  src/billing/invoice.js      18   317         2
+  src/api/routes.js           11   130         3
+  src/billing/tax.js           9    88         1
+  src/ui/Button.jsx            7    66         2
+```
+
+Below that come sections for bus factor, change coupling, code age, contributors and knowledge loss, and finally a short list of plain-English recommendations, such as:
+
+```text
+  !! src/billing/invoice.js is your #1 hotspot (changed 18 times, 317 lines).
+     Consider splitting it into smaller modules.
+  !  src/ui/Button.jsx has a sudden spike in changes (5 commits in last 30 days
+     vs 0.2/month average). Keep an eye on it.
+```
+
+## How to read each section
+
+Each number has a precise definition. Knowing them stops you from over-reading the report.
+
+- **Hotspots.** Score = number of commits touching the file × its non-empty lines today. Scores are scaled so the top file is 100. Test files count at 0.3×, and tooling config such as `tsconfig.json` or `vite.config.*` is skipped. Lock files, `node_modules`, `dist` and other generated output are left out of the hotspot, ownership and age analyses by default.
+- **Bus factor.** Only files with at least three commits are considered. A file is flagged when one author made 80% or more of its commits. The “Bus Factor” column is the number of distinct people who have committed to the file. A file can show 3 there and still be flagged, because one of those three did 82% of the work.
+- **Change coupling.** Two files are coupled when they appear together in at least 5 commits *and* in at least 30% of the commits of whichever file changes less often. Commits that touch more than 50 files, such as a big rename or formatting pass, are skipped. Pairs in different top-level folders are listed first, because those are the surprising ones.
+- **Code age.** Files are bucketed as `ancient` (no change in over a year), `stale` (6 months), `aging` (3 months), `active` or `volatile`. A file is volatile when its commits in the last 30 days are more than twice its monthly average, with at least 3 of them.
+- **Knowledge loss.** For each file, any author who hasn’t touched *that file* in 180 days counts as departed. It doesn’t know who left the company. It tells you nobody who wrote this code has been in it for six months.
+- **Health score.** A weighted blend: hotspots 30%, bus factor 25%, coupling 20%, code age 15%, team distribution 10%. Grades go A (90+), B (75+), C (60+), D (40+) and F. Treat it as a trend to watch, not a verdict.
+
+> A hotspot score is commits touching the file × its non-empty lines: invoice.js 18 × 317 = 5,706, routes.js 11 × 130 = 1,430, tax.js 9 × 88 = 792 and Button.jsx 7 × 66 = 462, scaled so the top file is 100 (100, 25, 14, 8). Test files count at 0.3×. With --since 6months only recent commits count, and Button.jsx becomes the top hotspot.
+
+
+## Ask one question at a time
+
+The full report is long. Each analysis is also its own subcommand:
+
+```bash
+npx git-vision hotspots        # churn × size
+npx git-vision bus-factor      # single-owner files
+npx git-vision coupling        # files that change together
+npx git-vision age             # stale and volatile files
+npx git-vision contributors    # who works where
+npx git-vision knowledge-loss  # authors who stopped touching a file
+npx git-vision trends          # last 3 months vs the 3 before
+```
+
+The global flags work with all of them:
+
+```bash
+# Only the last six months, top 5 results
+npx git-vision hotspots --since 6months --top 5
+
+# Leave out folders you don't care about
+npx git-vision --ignore "docs/**,scripts/**"
+
+# Analyse a repo somewhere else on disk
+npx git-vision --path ../other-repo
+```
+
+`--since` is handed straight to `git log --since`, so anything git understands works there. On the test repo above, `--since 6months` changed the top hotspot from `invoice.js` to `Button.jsx`, because that is where the recent work is.
+
+### Check ownership with git blame
+
+Commit counts can mislead. Ten one-line typo fixes look like more ownership than one commit that wrote the whole file. `blame` runs `git blame` on the files and counts surviving lines per author instead:
+
+```bash
+npx git-vision blame
+```
+
+In the test repo, `src/api/routes.js` has commits from three people, but blame shows one of them still owns 92% of its lines. That makes it a single-owner file in practice. Blame is slower than the log-based analyses, so it is opt-in. Add `--blame` to include it in the full report.
+
+## Run it in CI
+
+`--format json` prints the same data as structured JSON, with `healthScore`, `hotspots`, `busFactor`, `coupling`, `codeAge`, `contributors` and `knowledgeLoss` keys. The full analysis also **exits with code 1 when the health score is below 40**, so it works as a gate. Single-module subcommands don’t compute a health score and exit 0.
+
+```yaml
+# .github/workflows/git-vision.yml
+name: Repo health
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, or every result is wrong
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npx git-vision --format json > git-vision.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: git-vision
+          path: git-vision.json
+```
+
+If you want the report without failing the job, append `|| true` to the `run` line.
+
+For a report to read in a browser, `--format html` writes a self-contained HTML file to your system temp directory and opens it. It includes a treemap of the hotspots. That is for your laptop, not for CI.
+
+## Check a pull request before you merge it
+
+The same history can score a branch. From the branch you’re working on, run:
+
+```bash
+npx git-vision diff main
+```
+
+It looks at the files your branch changes compared with `main` and flags the risky ones: hotspot files, files with a single owner, files whose usual partners (from the coupling analysis) are missing from the change, very large edits, and branches that touch more than 20 files. The result is a 0–100 risk score with a level from `low` to `critical`. On the test repository from earlier, a three-commit branch touching the two busiest files came out like this (trimmed):
+
+```text
+$ npx git-vision diff main
+  PR RISK ANALYSIS
+
+╭────────────────────────╮
+│ Risk: 77/100  CRITICAL │
+│ Analyzing main...HEAD  │
+│ 2 files · +6/-0 lines  │
+╰────────────────────────╯
+
+  2 hotspots hit · 2 bus-factor risks
+
+  Risks:
+  !! Bus factor 1 — Alice owns 100%
+  !! Hotspot file (risk score 100/100, changed 9 times)
+```
+
+You can also compare two branches directly with `npx git-vision diff main..feature`. Like the full report, `diff` **exits with code 1 when the risk is critical**, and `--format json` gives you the same data for scripts.
+
+To run it on every pull request, the repository ships a GitHub Action that posts the result as a PR comment and updates it on each push:
+
+```yaml
+# .github/workflows/pr-risk.yml
+name: PR risk
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  pull-requests: write
+jobs:
+  git-vision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history
+      - uses: LittleBoy9/git-vision@v2
+        with:
+          base-branch: main
+```
+
+The action fails the check on a critical score by default; set `fail-on-critical: "false"` to keep it informational. Use git-vision 2.0.4 or later for `diff`. Earlier versions printed an empty report, and couldn’t find the base branch in a pull request checkout, where only `origin/main` exists.
+
+## Tune it with a config file (optional)
+
+`npx git-vision init` looks at your project (Node.js, Next.js, Python, Go, Rust, Java, Ruby or PHP), then writes a `.gitvisionrc.json` with matching ignore patterns. You can also write one by hand:
+
+```json
+{
+  "ignore": ["docs/**", "*.generated.ts"],
+  "thresholds": {
+    "busFactor": { "ownershipThreshold": 0.9 },
+    "coupling": { "minSharedCommits": 3, "minCouplingDegree": 0.5 }
+  }
+}
+```
+
+You can also set `top` and `format` there. Flags on the command line override anything in the file. (In versions before 2.0.3, `top` and `format` in the file were ignored, so upgrade if they don’t seem to apply.)
+
+There is also a `monorepo` subcommand (or `--workspace`) that finds npm, yarn, pnpm and lerna workspaces and scores each package separately. There is a `remote <owner/repo>` command that does a blobless clone into a temp folder, analyses it, and deletes it. For very large repositories, cloning normally and pointing `--path` at it is more dependable.
+
+## When to use something else
+
+- **For a single question about a single file**, plain git is enough: `git log --oneline -- path/to/file` and `git shortlog -sn -- path/to/file`.
+- **For code-level complexity** (deep nesting, long functions, duplicated logic), use a static analyser such as SonarQube or your linter’s complexity rules. git-vision uses line count as its size measure, so it won’t tell you *why* a file is hard to work in.
+- **For the full behavioural-analysis approach with a hosted dashboard**, there is CodeScene, the commercial product from Adam Tornhill’s company. His open-source code-maat does the raw mining if you want to build your own reports.
+
+## FAQ
+
+### Does git-vision send my code anywhere?
+
+No. It runs `git log` (and `git blame`, if you ask for it) on your local clone and reads files from disk to count lines. It calls no external services and needs no tokens. The only network access is the `remote` command, which clones the repository you name.
+
+### Why is a file with three authors on the bus-factor list?
+
+Because the check is about commit *share*, not head count. A file is flagged when one person made at least 80% of its commits. Change the cut-off with `thresholds.busFactor.ownershipThreshold` in `.gitvisionrc.json`.
+
+### Why does it say a contributor “departed” when they still work here?
+
+Knowledge loss is measured per file. If someone hasn’t committed to a particular file in 180 days, they count as departed *for that file*. That is still useful, because their memory of that code is fading, but it isn’t an HR signal.
+
+### Is the health score comparable between repositories?
+
+Not really. It is relative to each repo. For example, hotspot scores are scaled against that repo’s own worst file. Use it to track one codebase over time, and pair it with `npx git-vision trends` to see which way things are moving.
+
+---
+
+Try it with `npx git-vision` in any repository, or install it with `npm install --save-dev git-vision`. The [docs](https://littleboy9.github.io/git-vision/) and [source on GitHub](https://github.com/LittleBoy9/git-vision) have the full command list.
+
+---
+
+# How to Add Fuzzy Search to an Autocomplete or Command Palette in JavaScript
+
+URL: https://npm.sounakdas.in/blog/fuzzy-search-autocomplete-javascript
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: quickfuzz
+
+**In short:** Call createFuzzySearch(items, { key }) once and run the returned function on each keystroke. It matches characters in order ("opn" finds "Open File"), ranks exact and substring matches first, and returns match positions for highlighting. It doesn’t correct typos.
+
+Pass your list to `createFuzzySearch` from quickfuzz, then call the function it returns with whatever the user has typed. You get the matching items back, best match first, and an empty query gives an empty list. A query matches when its characters appear in order, so “opn” finds “Open File…” and “tgsb” finds “Toggle Sidebar”.
+
+This guide covers searching objects, tuning how strict the matching is, highlighting matched characters, and the cases where you want a different library. Try it first: this is quickfuzz running live on the command list used throughout the post.
+
+> Type anything, or pick a query. Matched letters are highlighted and the bar shows each result’s score. Drag **threshold** to see stricter matching drop the weaker results.
+
+
+## How the matching works
+
+It is worth knowing the scoring model before you wire it into a UI, because it decides what your users will and won’t find. [quickfuzz](/packages/quickfuzz) gives every item a score between 0 and 1:
+
+- **Exact match** (ignoring case by default) scores 1.
+- **The query appears as a substring** scores between 0.8 and 1. Matches nearer the start, and queries closer to the full length of the item, score higher.
+- **Otherwise, the query’s characters must appear in the item in order.** Runs of consecutive matching characters earn more, and so do matches near the start and short items. These scores are capped at 0.79, so a substring match always beats a scattered one.
+
+If any query character can’t be found in order, the item doesn’t match at all. That makes it a *subsequence* matcher, not a typo corrector. “aple” finds “apple”, because a‑p‑l‑e appear in that order. “appel” and “fiel” find nothing, because the letters are out of order. For autocomplete and command palettes, where people type the start of words or skip letters, that is usually what you want. If you need to forgive genuine misspellings, see the last section.
+
+## Install and run your first search
+
+```bash
+npm install quickfuzz
+```
+
+```js
+import { createFuzzySearch } from "quickfuzz";
+
+const fruits = ["apple", "pineapple", "grape", "appletini", "banana"];
+const search = createFuzzySearch(fruits);
+
+search("aple"); // ["apple", "appletini", "pineapple"]
+search("");     // []
+```
+
+`createFuzzySearch` returns a function, so build it once and call it on every keystroke. It takes four options, all optional: `key`, `threshold` (1–10, default 5), `caseSensitive` (default `false`) and `maxResults` (default unlimited). Type declarations are included, and `key` is typed as `keyof T`, so a misspelt key is a compile error in TypeScript.
+
+## Search a command palette
+
+Real data is usually objects. Pass the property to search as `key`, or an array of properties to search several:
+
+```js
+const commands = [
+  { id: "file.new", title: "New File", category: "File" },
+  { id: "file.open", title: "Open File…", category: "File" },
+  { id: "file.save", title: "Save", category: "File" },
+  { id: "file.saveAs", title: "Save As…", category: "File" },
+  { id: "view.sidebar", title: "Toggle Sidebar", category: "View" },
+  { id: "view.theme", title: "Change Color Theme", category: "Preferences" },
+  { id: "git.commit", title: "Git: Commit", category: "Source Control" },
+  { id: "git.push", title: "Git: Push", category: "Source Control" },
+  { id: "settings.open", title: "Open Settings", category: "Preferences" },
+  { id: "term.new", title: "New Terminal", category: "Terminal" },
+];
+
+const searchCommands = createFuzzySearch(commands, {
+  key: ["title", "category"],
+  maxResults: 5,
+});
+```
+
+With several keys, each item is scored on every listed property and keeps its best score. Properties that aren’t strings are skipped. These are the real results and scores from that list with the default threshold:
+
+```text
+"save"   → Save (1.00), Save As… (0.95)
+"opn"    → Open File… (0.66), Open Settings (0.65)
+"nw"     → New File (0.54), New Terminal (0.53)
+"comit"  → Git: Commit (0.68)
+"tgsb"   → Toggle Sidebar (0.37)
+"pref"   → Change Color Theme (0.94), Open Settings (0.94)   ← via category
+"fiel"   → (nothing)
+```
+
+Two of these are worth a closer look. “pref” matched the two commands in the *Preferences* category, even though neither title contains those letters. That is what multi-key search is for. “fiel” matched nothing, for the in-order reason above.
+
+`maxResults` is applied after sorting, so you always get the top N, not the first N that matched.
+
+## Tune strictness with `threshold`
+
+`threshold` runs from 1 (loose) to 10 (strict) and sets the minimum score an item needs. In the current release, 1 means roughly 0.05, the default 5 about 0.36, 9 about 0.66 and 10 means 0.74. Here is the fruit list from earlier searched for “aple” at each setting:
+
+```js
+// threshold 1–8 → ["apple", "appletini", "pineapple"]
+// threshold 9   → ["apple"]
+// threshold 10  → []
+createFuzzySearch(fruits, { threshold: 9 })("aple"); // ["apple"]
+```
+
+Because scattered matches top out at 0.79, a very high threshold mostly leaves exact and substring matches. For a command palette, the default works well. For a filter over a table, where unexpected rows are confusing, try 7 or 8.
+
+## Highlight the matched characters
+
+Call `.search()` instead of the function itself to get scores and the positions of the matched characters:
+
+```js
+const searchTitles = createFuzzySearch(commands, { key: "title" });
+
+searchTitles.search("opn"); // scores rounded
+// [
+//   { item: { id: "file.open", ... },     score: 0.6617, matches: [0, 1, 3] },
+//   { item: { id: "settings.open", ... }, score: 0.6513, matches: [0, 1, 3] }
+// ]
+```
+
+Turn those indices into markup, escaping the text so an item like `Save <draft>` can’t inject HTML:
+
+```js
+const escapeHtml = (s) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function highlight(text, indices) {
+  const hit = new Set(indices);
+  let html = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = escapeHtml(text[i]);
+    html += hit.has(i) ? `<mark>${ch}</mark>` : ch;
+  }
+  return html;
+}
+
+highlight("Open File…", [0, 1, 3]);
+// "<mark>O</mark><mark>p</mark>e<mark>n</mark> File…"
+```
+
+> **Multiple keys and highlighting.** `matches` holds positions in whichever property scored best, and the result doesn’t say which property that was. Searching `["title", "category"]` for “pref” returns *Open Settings* with `matches: [0, 1, 2, 3]`. Those are positions in “Preferences”, not in the title. If you highlight, search the single field you display.
+
+## Wire it to an input
+
+A minimal vanilla version. The same shape works inside a React `useMemo`, a Vue `computed`, or a Svelte `$derived`:
+
+```js
+const input = document.querySelector("#palette-input");
+const list = document.querySelector("#palette-results");
+const searchTitles = createFuzzySearch(commands, { key: "title", maxResults: 8 });
+
+input.addEventListener("input", () => {
+  list.innerHTML = searchTitles
+    .search(input.value)
+    .map((r) => `<li data-id="${r.item.id}">${highlight(r.item.title, r.matches)}</li>`)
+    .join("");
+});
+```
+
+If you replace the array, for example after loading new data, call `createFuzzySearch` again with the new one.
+
+There is no index. Every query scores every item, so cost grows linearly with the list. As a rough guide, one measurement on an Apple M3 with Node 24 averaged about 0.3 ms per query over 1,000 short strings and about 3 ms over 10,000. That is fine to run on every keystroke for the lists this library is aimed at. Measure with your own data if you are near the top of that range.
+
+### Using it from Node without a bundler
+
+The published package is CommonJS. Bundlers such as Vite, webpack and esbuild handle `import { createFuzzySearch } from "quickfuzz"` without complaint. Plain Node ESM (`.mjs`, or `"type": "module"`) can’t see the named export, so use the default import there:
+
+```js
+import quickfuzz from "quickfuzz";
+const { createFuzzySearch } = quickfuzz;
+```
+
+`require("quickfuzz")` works as normal in CommonJS.
+
+## When to use something else
+
+- **You need to forgive real typos** (“bananna”, “recieve”). [Fuse.js](https://www.fusejs.io/) does approximate matching, so letters can be missing, extra or swapped. It also supports weighted keys and nested paths such as `author.name`.
+- **You are searching documents, not labels.** Full-text libraries like MiniSearch or Lunr build an index, handle word boundaries and stemming, and scale to much larger collections.
+- **The list lives on a server.** Search there (your database’s full-text search, or a search engine) instead of shipping the whole list to the browser.
+
+quickfuzz is for the common case in between: a few hundred to a few thousand labels in memory, filtered as someone types.
+
+## FAQ
+
+### Does quickfuzz handle typos?
+
+Only the kind where letters are left out. The query’s characters must appear in the item in the same order, so “aple” matches “apple” but “appel” doesn’t. For full typo tolerance, use an approximate matcher such as Fuse.js.
+
+### Can I search nested properties like `author.name`?
+
+Not directly. `key` must be a top-level property of each object. Map your data to a flat shape first, for example `books.map(b => ({ ...b, authorName: b.author.name }))`, and search `authorName`.
+
+### Is matching case-sensitive?
+
+No, not by default. Pass `caseSensitive: true` to make “Apple” match only “Apple”.
+
+### What does it do with numbers or other non-string items?
+
+Plain (non-object) items are converted with `String()`, so a list of numbers is searchable. With `key`, only properties whose values are strings are searched. Anything else is ignored.
+
+---
+
+Install it with `npm install quickfuzz`. Docs are at [littleboy9.github.io/quickfuzz](https://littleboy9.github.io/quickfuzz/), and the source is on [GitHub](https://github.com/LittleBoy9/quickfuzz).
+
+---
+
+# How to Generate a CHANGELOG.md from Git Commits Automatically
+
+URL: https://npm.sounakdas.in/blog/generate-changelog-from-git-commits
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: changelog-from-commits
+
+**In short:** Run npx changelog-from-commits in your repo: it reads the commits since your last tag, groups Conventional Commits by type, links each entry to its PR or commit, and adds a release section to CHANGELOG.md. For releases, run it from npm’s version script so the section is committed with the version bump.
+
+Run `npx changelog-from-commits` in your repository. It reads every commit since your last git tag, groups [Conventional Commits](https://www.conventionalcommits.org) by type, links each entry to its pull request or commit, and adds a new release section to the top of `CHANGELOG.md`. No config file, and nothing to install first.
+
+The rest of this guide covers how to wire that into a release, how to backfill a changelog for a project that already has years of tags, and how to handle monorepos.
+
+## Why generate a changelog from commits?
+
+A hand-written changelog drifts. Someone forgets to update it, someone else writes “misc fixes”, and by the third release nobody trusts it.
+
+If your team already writes commit messages like `feat(auth): add OAuth login` or `fix(parser): handle empty commit body`, the changelog is effectively written already — it just lives in `git log`. Generating it from there means:
+
+- **It is never out of date.** The changelog describes exactly what is in the release range.
+- **It costs nothing extra per release.** The work happened when the commit was written.
+- **Breaking changes can't slip through.** A `feat!:` commit or a `BREAKING CHANGE:` footer is surfaced at the top of the release automatically.
+
+[changelog-from-commits](/packages/changelog-from-commits) is built around two constraints: **zero configuration** and **zero runtime dependencies**. It calls `git log` directly instead of going through a git wrapper library, so installing it adds exactly one package to your tree.
+
+## What you need
+
+- **Node.js 18 or newer**, and `git` on your `PATH`.
+- **Commits in Conventional Commits format** — `type(scope): subject`. The common types are `feat`, `fix`, `perf`, `refactor`, `docs`, `build`, `ci`, `test`, `chore` and `style`.
+
+You don't need a perfectly clean history. Commits that don't follow the format (`wip`, `fixed stuff`) are skipped, and the CLI tells you how many it dropped.
+
+## Generate your first changelog
+
+Preview first, so nothing is written:
+
+```bash
+npx changelog-from-commits --dry-run
+```
+
+When the output looks right, drop `--dry-run` to write it:
+
+```bash
+npx changelog-from-commits
+```
+
+By default the range is “last tag to `HEAD`”, and the version in the heading comes from your `package.json` (or `Unreleased` if there isn't one). If your tags look like `v1.2.0`, pass `--tag-prefix v` so compare links and ranges use the right tag names.
+
+Here is real output from a small test repository (commit hashes shortened):
+
+```text
+$ npx changelog-from-commits --tag-prefix v --dry-run
+Skipped 1 non-conventional commit. Use --include-all to keep them.
+Cancelled 1 reverted change against its revert commit.
+## [1.1.0](https://github.com/acme/widgets/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+### ⚠ BREAKING CHANGES
+
+* **api:** Node 18 or newer is now required. ([c885753](https://github.com/acme/widgets/commit/c885753…))
+
+### Features
+
+* **api:** drop Node 16 support ([c885753](https://github.com/acme/widgets/commit/c885753…))
+* **cli:** add --tag-prefix flag ([2b18ac6](https://github.com/acme/widgets/commit/2b18ac6…))
+* **auth:** add OAuth login ([#12](https://github.com/acme/widgets/pull/12))
+
+### Bug Fixes
+
+* **parser:** handle empty commit body ([20019cb](https://github.com/acme/widgets/commit/20019cb…))
+```
+
+A few things worth noticing in that output, because they all came from a deliberately messy history:
+
+- **The breaking change appears twice** — once in the `⚠ BREAKING CHANGES` section using the text of the `BREAKING CHANGE:` footer (that's where the migration note lives), and once under Features.
+- **`(#12)` in the commit subject became a PR link.** GitHub squash-merge subjects, `Merge pull request #123` and GitLab's `See merge request !123` are all recognised. Entries without a PR link to the commit instead.
+- **The `✨` gitmoji prefix on the `--tag-prefix` commit was stripped** before parsing, so it still landed under Features.
+- **A `feat: experimental cache` commit and its `git revert` are both missing.** When a commit and its revert are in the same range, the feature never shipped, so both are dropped.
+- **A `wip stuff` commit was skipped** as non-conventional. Pass `--include-all` to collect those into an “Other Changes” section instead.
+
+> Seven commits since v1.0.0 become one 1.1.0 section: `wip stuff` is skipped as non-conventional, the ✨ gitmoji is stripped so `feat(cli)` still lands under Features, `feat: experimental cache` and its revert cancel out, `(#12)` turns into a pull-request link, and `feat(api)!` with a `BREAKING CHANGE:` footer is listed twice — the footer text under ⚠ BREAKING CHANGES and the subject under Features.
+
+
+The generator also never clobbers the file: the new section is inserted after your file's intro text and before the newest existing release. If a heading for that version already exists, it writes nothing and exits with an error.
+
+## Add it to your release workflow
+
+The cleanest way to use it with `npm version` is npm's `version` lifecycle script. npm runs it **after** bumping `package.json` but **before** it creates the version commit and tag — exactly the moment you want:
+
+```json
+{
+  "scripts": {
+    "version": "changelog-from-commits --tag-prefix v && git add CHANGELOG.md"
+  }
+}
+```
+
+Install it as a dev dependency so the version is pinned:
+
+```bash
+npm install --save-dev changelog-from-commits
+```
+
+Now `npm version minor` bumps the version, generates the changelog section for it, and commits `CHANGELOG.md` together with the version bump in a single commit, then tags it.
+
+> **Order matters.** Don't chain it *after* `npm version` (`npm version minor && changelog-from-commits`). By then the new tag already points at `HEAD`, so the range since the last tag is empty and you get a section that says “No notable changes.”
+
+Not using npm's versioning? Pass the version explicitly:
+
+```bash
+npx changelog-from-commits --version 2.0.0 --tag-prefix v
+```
+
+## Backfill a changelog for an existing project
+
+If your project already has a dozen releases and no changelog, you don't want to hand-compute `--from`/`--to` for each one. `--all` rebuilds the whole file, one section per tag, plus an `Unreleased` section for anything after the newest tag:
+
+```bash
+# Preview the whole history first
+npx changelog-from-commits --all --tag-prefix v --dry-run
+
+# Then write it
+npx changelog-from-commits --all --tag-prefix v
+```
+
+Because `--all` replaces the file rather than prepending to it, it refuses to overwrite a non-empty changelog unless you add `--force`. Releases that would come out empty — only hidden `chore` or `style` commits, say — are skipped instead of producing empty sections.
+
+## Monorepos: one changelog per package
+
+In a monorepo you usually want both of these flags, because they do different jobs:
+
+- `--tag-prefix web-v` scopes the **range** — start from the last `web-v*` tag, not whichever tag is newest in the repo.
+- `--path packages/web` scopes the **commits** — only commits that touched that directory are included.
+
+```bash
+npx changelog-from-commits \
+  --tag-prefix web-v \
+  --path packages/web \
+  --output packages/web/CHANGELOG.md
+```
+
+Without `--path`, the package's changelog would list every commit in the repo since its last tag, including other packages' work.
+
+## Customise the sections (optional)
+
+Everything above works with zero config. If you want different section titles, emoji, or to un-hide a type, add a `changelog.config.js` to your project root (`.json`, `.mjs`, `.changelogrc` and a few other names work too — the file is searched for upward from the working directory):
+
+```js
+// changelog.config.js
+module.exports = {
+  tagPrefix: 'v',
+  types: [
+    { type: 'feat', title: '🚀 Features' },
+    { type: 'fix', title: '🐛 Bug Fixes' },
+    { type: 'perf', title: '⚡ Performance' },
+    { type: 'chore', title: 'Chores', hidden: true },
+  ],
+}
+```
+
+CLI flags always win over the config file. `--dry-run`, `--all` and `--force` are flag-only on purpose, so a config file can never silently suppress writes or trigger a full rewrite.
+
+There's also a programmatic API (CommonJS, ESM and type declarations included) if you want to render your own format — `generateChangelog`, `generateAll`, and the lower-level `parseCommit`, `groupCommits` and friends. The [docs and interactive playground](https://littleboy9.github.io/changelog-from-commits/) cover it in full.
+
+## When to use something else
+
+changelog-from-commits does one job: it writes the changelog. **You** decide the version number and when to release.
+
+If you want a tool that also *decides* the next version from your commits, creates the tag and GitHub release, and publishes to npm in CI, look at [semantic-release](https://github.com/semantic-release/semantic-release) or [release-please](https://github.com/googleapis/release-please). They're larger systems that own the whole release; this is the small piece you can drop into whatever release process you already have.
+
+## FAQ
+
+### Does it work if my team doesn't use Conventional Commits?
+
+Partly. Non-conventional commits are skipped by default, and the CLI reports how many. Add `--include-all` to keep them in an “Other Changes” section. Common alternate spellings like `feature:` and `bugfix:` are folded into `feat` and `fix` automatically.
+
+### Does it work with GitLab or Bitbucket?
+
+Yes. The repository URL is read from your `origin` remote (SSH or HTTPS), and commit, compare and merge-request links are built in the right shape for GitHub, GitLab and Bitbucket. Override with `--repo-url`, or turn links off with `--no-links`.
+
+### How are prerelease tags like `1.1.0-beta.1` handled?
+
+By default, a stable release starts from the last *stable* tag, so `1.1.0` still lists everything that went into the betas. A prerelease starts from the nearest tag of any kind, so `1.1.0-beta.2` covers only what changed since `beta.1`. Change this with `--prerelease-tags skip` or `include`.
+
+### Will it overwrite my existing CHANGELOG.md?
+
+No. Normal runs insert a new section and keep everything else, including your intro text. Only `--all` rewrites the file, and it needs `--force` if the file isn't empty.
+
+---
+
+Install it with `npm install --save-dev changelog-from-commits`, or just try `npx changelog-from-commits --dry-run` in a repo you already have. Source and issues are on [GitHub](https://github.com/LittleBoy9/changelog-from-commits).
+
+---
+
+# How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal
+
+URL: https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: termiwatch
+
+**In short:** Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor.
+
+Put `import "termiwatch/auto"` at the top of your entry file (or run `npx termiwatch server.js`), and when the app runs in a terminal it switches to a full-screen dashboard of CPU, memory, event loop delay and utilisation, GC pauses, HTTP requests and your own log output. It uses only Node.js built-in APIs, has zero dependencies, and needs no external service.
+
+The rest of this guide covers the three ways to start it, how to read the numbers it shows (two of them are easy to misread), how to collect the same metrics without the dashboard, and a couple of gotchas worth knowing before you rely on it.
+
+## Why watch Node.js metrics in the terminal?
+
+Most performance questions during development are small ones. Is memory climbing on every request? Did that new JSON transform block the event loop? Is the error count going up while I click around? Setting up a metrics backend to answer those is overkill, and `console.log(process.memoryUsage())` sprinkled through the code doesn’t show you a trend.
+
+[termiwatch](/packages/termiwatch) sits in the middle. It reads Node’s own instrumentation (`process.cpuUsage()`, `process.memoryUsage()`, `perf_hooks.monitorEventLoopDelay()`, `performance.eventLoopUtilization()`, GC performance entries and `v8.getHeapSpaceStatistics()`), counts HTTP requests by wrapping `http.createServer` and `https.createServer`, and draws it all with sparklines in the terminal you already have open.
+
+## What you need
+
+- **Node.js 16 or newer.**
+- **A terminal with Unicode support**, since the charts are drawn with box-drawing and braille characters.
+
+```bash
+npm install termiwatch
+```
+
+## Start the dashboard
+
+There are three ways in. Pick whichever needs the fewest changes to your project.
+
+**One import.** Make it the first import in your entry file, so it is loaded before your HTTP server is created:
+
+```js
+import "termiwatch/auto" // or: require("termiwatch/auto")
+import express from "express"
+
+const app = express()
+app.get("/", (req, res) => res.send("ok"))
+app.listen(3000, () => console.log("listening on :3000"))
+```
+
+**No code changes.** The CLI preloads termiwatch with `node --require` and passes any extra arguments through to your script:
+
+```bash
+npx termiwatch server.js --port 3000
+```
+
+**Manual API.** If you want to change the defaults, start it yourself:
+
+```js
+import { startTermiwatch, stopTermiwatch } from "termiwatch"
+
+const tw = startTermiwatch({
+  refreshInterval: 1000, // ms between updates (default 1000)
+  historySize: 60,       // points kept for each sparkline (default 60)
+  patchHttp: true,       // count HTTP requests (default true)
+  patchConsole: true,    // capture stdout/stderr for the Logs view (default true)
+  showDashboard: true,   // draw the terminal UI (default true)
+})
+
+// later, if you need to: restores stdout/stderr and stops collecting
+stopTermiwatch()
+```
+
+Here is part of a real frame from an Express 5 app that had just served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
+
+```text
+$ node server.js
+ ⚡ termiwatch │ ● RUNNING │ PID 31072 │ v24.22.2 │ ↑ 4s │ express 5.3.0  ✔ 0 er…
+ Overview   Memory & GC   HTTP   Network & Workers   Logs  ← Tab →
+┌──────────── EVENT LOOP ─────────────┐┌───────────────── GC ──────────────────┐
+│ 20.91ms p99:21.12ms  min:20.15ms  … ││ 5 pauses  avg:0.32ms  max:0.45ms  0/s │
+│ ELU 1% ░░░░░░░░░░░░░░░░░░░░ (0%=id… ││ minor:5                               │
+│                                     ││                                       │
+│                               ▁▇▇▇█ ││                                 ▁▇▇██ │
+└─────────────────────────────────────┘└───────────────────────────────────────┘
+┌─────────────── HTTP ────────────────┐┌─────────────── SYSTEM ────────────────┐
+│ 0 req/s  total:81  active:0  avg:2… ││ Handles 3 ~ stable  WriteStream:2 Se… │
+│ 200:41 500:40                       ││ Heap 18.5 MB/4.2 GB malloc:416.1 KB   │
+│                                     ││ █████████████████████████████████████ │
+│                               ▁▁▁█▁ ││ ■new ■old ■code ■trusted              │
+└─────────────────────────────────────┘└───────────────────────────────────────┘
+┌──────────────────────────────────── LOGS ────────────────────────────────────┐
+│ 08:27:23 LOG listening on :3000                                              │
+```
+
+Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memory & GC, HTTP, Network & Workers, and Logs. While the dashboard is up, your app’s stdout and stderr are captured into the Logs panel instead of scrolling past, and normal output comes back when termiwatch stops.
+
+> **`q` quits your app, not just the dashboard.** The dashboard puts the terminal in raw mode and handles `q` and Ctrl+C itself by calling `process.exit(0)`. That is usually what you want in development, but don’t expect the server to keep running after you close the view.
+
+## How to read the numbers
+
+Two of the panels are easy to misread the first time.
+
+**CPU is a share of the whole machine.** The headline percentage is divided by the number of cores. On an 8-core laptop, a process pinning a single core reads about 12.5%. In a test where a timer blocked the loop for 80 ms out of every 100 ms, termiwatch reported CPU at 11.7% while event loop utilisation was 0.93. The `usr` and `sys` figures next to it are not divided.
+
+**Event loop delay includes the 20 ms sampling interval.** termiwatch uses `monitorEventLoopDelay({ resolution: 20 })`, and that histogram measures the full time between samples. So an idle process reads about 20 ms, as in the frame above. Treat 20 ms as the floor and watch how far above it the mean and p99 climb. In the blocking test, the mean jumped to 54 ms and p99 to about 101 ms.
+
+For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is the clearer signal: it has no baseline to subtract.
+
+> termiwatch's event loop delay is the time between samples taken every 20 ms, so an idle process reads about 20 ms (20.91 ms mean, 21.12 ms p99) while ELU is 1%. When a task blocks 80 ms of every 100 ms, the next sample waits for it to finish: the mean jumps to 54 ms and p99 to about 101 ms, and ELU rises to 0.93 — a clearer signal with no 20 ms baseline to subtract.
+
+
+The **Handles** line shows how many active handles (servers, sockets, streams and so on) the process holds, plus a trend (`stable`, `rising` or `falling`). A count that keeps rising across identical requests is a cheap early hint of a leak.
+
+## Collect metrics without the dashboard
+
+Set `showDashboard: false` and read a snapshot whenever you like:
+
+```js
+const { startTermiwatch } = require("termiwatch")
+const http = require("http")
+
+const tw = startTermiwatch({ showDashboard: false, patchConsole: false })
+
+const server = http.createServer((req, res) => {
+  res.statusCode = req.url === "/missing" ? 404 : 200
+  res.end("ok")
+})
+
+server.listen(3001, async () => {
+  for (let i = 0; i < 50; i++) await fetch("http://localhost:3001/")
+  for (let i = 0; i < 5; i++) await fetch("http://localhost:3001/missing")
+
+  const m = tw.collectMetrics()
+  console.log({
+    cpu: m.cpu.usage,
+    heapUsedMB: +(m.memory.heapUsed / 1024 / 1024).toFixed(1),
+    eventLoopP99: m.eventLoop.p99,
+    gcMaxPause: m.gc.maxPauseMs,
+    totalRequests: m.http.totalRequests,
+    statusCodes: m.http.statusCodes,
+    handlesTrend: m.handles.trend,
+  })
+  server.close()
+})
+```
+
+Real output from that script:
+
+```text
+$ node metrics.js
+{
+  cpu: 16.3,
+  heapUsedMB: 11.3,
+  eventLoopP99: 19.91,
+  gcMaxPause: 0.45,
+  totalRequests: 55,
+  statusCodes: { '200': 50, '404': 5 },
+  handlesTrend: 'stable'
+}
+```
+
+The process exits normally once the server closes, because termiwatch’s timers are `unref()`’d and never keep Node alive on their own.
+
+Two things to know when polling. First, counters such as req/s, CPU and the event loop histogram measure the window **since the previous collection**, and termiwatch also collects internally every `refreshInterval`. Polling every 5 seconds gives you roughly the last second, not the last five. Second, when stdout is not a TTY (CI, Docker logs, output piped to a file), the dashboard is skipped automatically and your output passes through untouched, even with `showDashboard` left on.
+
+## Gotchas
+
+- **ESM named imports of `createServer` aren’t counted.** termiwatch replaces `createServer` on the `http` module object. `import http from "node:http"` and frameworks that call `http.createServer()` (Express’s `app.listen()` does) are tracked. But `import { createServer } from "node:http"` binds the original function, so those requests are never counted. In a test, the first form counted 10 of 10 requests and the second counted 0.
+- **Import it first.** The HTTP and worker-thread hooks only see servers and workers created after termiwatch loads, which is why `termiwatch/auto` belongs at the very top.
+- **Worker threads are tracked from the main thread.** Workers created with `new Worker()` after termiwatch loads show up with their own event loop utilisation and heap. You don’t need to change any code inside the workers.
+
+## When to use something else
+
+termiwatch is a live view for development. It doesn’t profile, store history or alert.
+
+- To find *which function* is slow, use a profiler: `node --inspect` with Chrome DevTools, or [Clinic.js](https://clinicjs.org/) for its Doctor and Flame tools.
+- If your app already runs under PM2, `pm2 monit` gives you a per-process CPU and memory view without adding anything.
+- For production monitoring with retention and alerts, export metrics to a real backend, for example with [prom-client](https://github.com/siimon/prom-client) for Prometheus or [OpenTelemetry](https://opentelemetry.io/docs/languages/js/).
+
+## FAQ
+
+### Does termiwatch slow down my app?
+
+It reads counters that Node already maintains, wraps each HTTP request handler once, and redraws at most once per `refreshInterval`. The package describes the overhead as minimal. If you plan to leave it on in a hot path, measure it in your own app first.
+
+### Does it work in Docker or CI?
+
+Yes. Without a TTY the dashboard is skipped automatically and your logs are written as usual. Metrics are still collected, so `collectMetrics()` works there too.
+
+### Can I use it in production?
+
+The dashboard is meant for an interactive terminal. In production, use `startTermiwatch({ showDashboard: false })` and send `collectMetrics()` snapshots to your own logger or metrics pipeline. Remember that each snapshot covers only the latest interval.
+
+### Which frameworks does it support?
+
+Any server created through Node’s `http.createServer` or `https.createServer`, which is what Express’s `app.listen()` calls. The header badge shows the framework it detected (Express, Fastify, Koa, Hapi, NestJS or Next.js) and runners such as nodemon, PM2, tsx and `node --watch`.
+
+---
+
+Install it with `npm install termiwatch`, or try `npx termiwatch your-server.js` without touching any code. Docs are at [littleboy9.github.io/termiwatch](https://littleboy9.github.io/termiwatch), and source and issues are on [GitHub](https://github.com/LittleBoy9/termiwatch).
+
+---
+
+# How to Add Skeleton Loading Screens in React Without Writing Separate Skeleton Components
+
+URL: https://npm.sounakdas.in/blog/react-skeleton-loader-without-separate-components
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: instaskeleton
+
+**In short:** Wrap a component in <InstaSkeleton loading={…}> and it draws a shimmer placeholder inferred from the JSX you pass, so there is no separate skeleton component to maintain. Import instaskeleton/styles.css, use optional chaining while data loads, and pass a schema when you need an exact shape.
+
+Wrap the component in `<InstaSkeleton loading={isLoading}>`. While `loading` is true, it reads the JSX you passed as children and draws matching placeholder bars and blocks; when it turns false, it renders your children untouched. You don’t write a second “skeleton version” of the component.
+
+This guide uses [instaskeleton](/packages/instaskeleton) and covers what the inference actually produces, the two cases where it can’t see your layout, how to describe an exact shape when you need one, and how to restyle it for dark mode.
+
+## Why not write a skeleton component for every card?
+
+The usual approach is a hand-built `ProfileCardSkeleton` next to every `ProfileCard`. It works, but you now maintain two layouts. When someone adds a button to the card, the skeleton silently stops matching.
+
+instaskeleton takes a different route. It walks the **React element tree** you pass it (not the rendered DOM), so there is no measuring, no `getBoundingClientRect`, and no layout work at runtime. When `loading` is false it returns your children straight away and skips all of that.
+
+It’s also small. Version 0.1.4 comes to roughly 1.2 KB of JavaScript plus about 0.5 KB of CSS, minified and gzipped (measured by bundling the published `dist` with esbuild, React excluded, and running `gzip -9`).
+
+## Install it and import the stylesheet
+
+```bash
+npm install instaskeleton
+```
+
+It needs React 18 or newer as a peer dependency and has no other dependencies. The shapes and animations live in a stylesheet you import once, for example in your app entry:
+
+```tsx
+import 'instaskeleton/styles.css';
+```
+
+> Forget this import and the skeleton renders as invisible, unstyled `div`s. That’s the most common “it doesn’t work” moment.
+
+## Infer a skeleton from your JSX
+
+Here’s a profile card. The `user` prop is undefined until the data arrives:
+
+```tsx
+import { InstaSkeleton } from 'instaskeleton';
+import 'instaskeleton/styles.css';
+
+type User = { name: string; bio: string; avatarUrl: string };
+
+export function ProfileCard({ user }: { user?: User }) {
+  return (
+    <InstaSkeleton loading={!user}>
+      <article className="profile-card">
+        <img src={user?.avatarUrl} alt="" width={64} height={64} />
+        <h3>{user?.name}</h3>
+        <p>{user?.bio}</p>
+        <button>Follow</button>
+      </article>
+    </InstaSkeleton>
+  );
+}
+```
+
+While loading, that renders this markup (attributes trimmed slightly):
+
+```html
+<div class="isk-root" role="status" aria-live="polite" aria-busy="true">
+  <div class="isk-group">
+    <div class="isk-node isk-rect isk-anim-shimmer" style="height:8rem"></div>
+    <div class="isk-node isk-line isk-anim-shimmer" style="width:70%;height:0.95rem"></div>
+    <div class="isk-node isk-line isk-anim-shimmer" style="width:70%;height:0.95rem"></div>
+    <div class="isk-node isk-rect isk-anim-shimmer" style="height:2.5rem;border-radius:0.5rem"></div>
+  </div>
+</div>
+```
+
+The rules behind that output are simple, and worth knowing so the result isn’t a surprise:
+
+- **Text** (a string or number child) becomes a full-width line.
+- **`img`, `video`, `svg` and `canvas`** become a full-width block 8rem tall.
+- **`button`, `input`, `textarea` and `select`** become a 2.5rem block with rounded corners.
+- **An element with nothing inside** — like `<h3>{undefined}</h3>` while data loads — becomes a line at 70% width.
+- **An element with several children** becomes a group that stacks them.
+
+Traversal stops at a depth of 6 and after 120 nodes by default. Change those, and the line height, with `inferOptions={{ maxDepth, maxNodes, textLineHeight }}`.
+
+Notice the first block: the 64px avatar became a full-width 8rem rectangle, because inference uses fixed shapes rather than your CSS. For quick prototypes that’s fine. When it isn’t, use a schema (below).
+
+## Two things inference can’t see
+
+**1. Your JSX still runs while loading.** `InstaSkeleton` receives its children as already-created elements, so `{user.name}` throws if `user` is undefined, before the skeleton ever gets a chance. Use optional chaining (`user?.name`) or placeholder values in anything you wrap.
+
+**2. Child components are opaque.** Inference reads the elements you write inline. It does not call your components to find out what they render, so this produces a single line, not a card:
+
+```tsx
+<InstaSkeleton loading={!user}>
+  <ProfileCardBody user={user} />
+</InstaSkeleton>
+```
+
+Either move `InstaSkeleton` inside `ProfileCardBody`, around the real markup, or give it a schema.
+
+## Describe the exact shape with a schema
+
+A schema is an array of nodes. There are four types — `line`, `rect`, `circle` and `group` — and each takes optional `width`, `height` and `radius`. Groups also take `gap`, `direction` (`'row'` or `'column'`) and `align`. Numbers become pixels; strings are used as-is.
+
+Here’s the classic avatar-beside-text layout:
+
+```tsx
+import { InstaSkeleton, type SkeletonNode } from 'instaskeleton';
+
+const profileSchema: SkeletonNode[] = [
+  {
+    type: 'group',
+    direction: 'row',
+    align: 'center',
+    gap: '0.75rem',
+    children: [
+      { type: 'circle', width: 64, height: 64 },
+      {
+        type: 'group',
+        width: 'calc(100% - 76px)',
+        children: [
+          { type: 'line', width: '40%' },
+          { type: 'line', width: '85%' },
+        ],
+      },
+    ],
+  },
+  { type: 'rect', width: '6rem', height: '2.5rem', radius: '0.5rem' },
+];
+
+export function ProfileCard({ user }: { user?: User }) {
+  return (
+    <InstaSkeleton loading={!user} schema={profileSchema}>
+      <ProfileCardBody user={user} />
+    </InstaSkeleton>
+  );
+}
+```
+
+With a schema, nothing is inferred from the children, so a child component like `ProfileCardBody` is fine here.
+
+The `calc(100% - 76px)` (avatar plus gap) on the inner group matters. Groups are flex containers, and in a quick browser check, `width: '100%'` squeezed the 64px circle down to 53px wide, while leaving the width off collapsed the text lines to zero. Give the text column an explicit width and the circle stays round.
+
+> A profile card wrapped in InstaSkeleton. Turn loading on and off, and switch between the skeleton inferred from the JSX (a full-width block, two 70% lines and a button block) and the explicit schema, where a 64px circle sits beside two text lines above a 6rem button, matching the loaded card.
+
+
+
+When `schema` is set it always wins over inference, so you don’t need `infer={false}` as well.
+
+## Lists, caching and reusable components
+
+For a list of identical rows, pass a `cacheKey`. The first row’s inferred schema is stored under that key, and every other row reuses it:
+
+```tsx
+<InstaSkeleton loading={!comments} cacheKey="comment-row">
+  <div>
+    <strong>{comment.author}</strong>
+    <p>{comment.body}</p>
+  </div>
+</InstaSkeleton>
+```
+
+The cache is shared across your whole app and holds up to 100 keys. A cached key is used **as-is**, so if you change the row’s markup, change the key too (`comment-row-v2`) or call `clearInstaSkeletonCache('comment-row')`. `clearInstaSkeletonCache()` with no argument empties it.
+
+If the same component appears in many places, `withInstaSkeleton` wraps it once and adds a `loading` prop:
+
+```tsx
+import { withInstaSkeleton } from 'instaskeleton';
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="stat-card">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+const StatCardWithSkeleton = withInstaSkeleton(StatCard, {
+  skeleton: [
+    { type: 'line', width: '35%' },
+    { type: 'rect', height: '3rem', radius: '0.75rem' },
+  ],
+  animation: 'pulse',
+});
+
+<StatCardWithSkeleton loading={downloads === undefined} label="Downloads" value={String(downloads ?? '')} />;
+```
+
+Give the HOC a `skeleton`. The wrapped component is exactly the kind of opaque child described above, so without one you get a single line.
+
+## Styling, dark mode and reduced motion
+
+Pick the animation with `animation="shimmer"` (default), `"pulse"` or `"none"`. Both animations are switched off automatically when the user has `prefers-reduced-motion: reduce` set.
+
+The default placeholder colour is a light grey (`#e6e6e6`) with a white shimmer, which looks wrong on a dark background. Everything is plain CSS classes, so override them in your own stylesheet, scoped with the `className` prop if you like:
+
+```css
+.dark .isk-node {
+  background: #2a2a2e;
+}
+
+.dark .isk-anim-shimmer::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+}
+```
+
+The classes are `isk-root`, `isk-group`, `isk-node`, `isk-line`, `isk-rect`, `isk-circle`, `isk-anim-shimmer` and `isk-anim-pulse`. The root also carries `role="status"` and `aria-busy="true"`, and each placeholder shape is `aria-hidden`.
+
+## When to use something else
+
+instaskeleton approximates your layout with fixed shapes. It doesn’t measure anything, which is why it’s cheap, but it also means the skeleton’s height can differ from the real content and you may see some shift when data arrives.
+
+If you want each placeholder sized by your own markup and CSS, [react-loading-skeleton](https://github.com/dvtng/react-loading-skeleton) takes the opposite approach: you place `<Skeleton />` elements inside your component yourself. And if a skeleton has to match a design pixel for pixel, a hand-written skeleton component is still the most precise option.
+
+## FAQ
+
+### Does it work with Next.js and server rendering?
+
+Yes. It renders with `react-dom/server`, and it uses no state or effects, only `memo` and `useMemo`. The `loading` flag usually comes from client state, though, so in the App Router you’ll typically use it inside a `'use client'` component.
+
+### Is it written in TypeScript?
+
+The package ships its own type declarations. `SkeletonNode`, `InstaSkeletonProps`, `InferOptions` and `WithInstaSkeletonProps` are exported, so schemas are type-checked as you write them.
+
+### Why is my skeleton invisible?
+
+Almost always because `instaskeleton/styles.css` isn’t imported. Without it the placeholders are empty `div`s with no size or colour.
+
+### Can I show a skeleton for a list before I know how many items there are?
+
+Render a fixed number of rows while loading. For example, map over three placeholder objects with a `cacheKey`, then switch to the real array once it arrives. Make sure the placeholder objects have the fields your JSX reads, or use optional chaining.
+
+---
+
+Install it with `npm install instaskeleton` and add `import 'instaskeleton/styles.css'` once. There’s a [docs site](https://littleboy9.github.io/instaskeleton/), and the source is on [GitHub](https://github.com/LittleBoy9/instaskeleton).
+
+---
+
+# How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)
+
+URL: https://npm.sounakdas.in/blog/responsive-masonry-layout-react
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: smart-masonry-grid
+
+**In short:** Wrap your items in <Masonry> from smart-masonry-grid/react: it measures each item and places it in the shortest column, with responsive column counts and infinite scroll through onReachEnd. Use <VirtualMasonry> for thousands of items, keeping only the visible ones in the DOM.
+
+Wrap your items in `<Masonry>` from `smart-masonry-grid/react`. It measures each child, places it in whichever column is currently shortest, and positions it with a CSS transform, so items of different heights pack together without gaps. For thousands of items, switch to `<VirtualMasonry>`, which only mounts what’s near the visible area.
+
+This guide uses [smart-masonry-grid](/packages/smart-masonry-grid) to build a responsive gallery, add infinite scroll, and then virtualize it, along with the few behaviours that are easy to trip over.
+
+## Why not CSS columns or CSS grid?
+
+Both get you part of the way:
+
+- **CSS `column-count`** fills the first column top to bottom, then the second. Your newest items end up stacked down the left side instead of across the top, and appending items reshuffles everything.
+- **CSS grid** aligns every row, so a short card leaves a gap under it until the tallest card in that row ends.
+
+Native CSS masonry is still working its way through the standards process and browsers. Until it’s available everywhere you need it, a masonry layout means measuring items in JavaScript, which is what this library does. It has no dependencies of its own; it uses the browser’s `ResizeObserver` and `IntersectionObserver`.
+
+> Ten cards of different heights are placed one at a time into whichever of three columns is currently shortest, with each column's height shown below it, so the columns end up nearly level and the order runs left to right. Next to it, the same cards in CSS column-count: 3 run down the first column instead.
+
+
+## Install
+
+```bash
+npm install smart-masonry-grid
+```
+
+React and React DOM 18 or newer are peer dependencies. There’s no stylesheet to import; positioning is done with inline styles. The React components are imported from the `/react` subpath, and that entry is already marked `'use client'`.
+
+## A basic masonry gallery
+
+```tsx
+import { Masonry } from 'smart-masonry-grid/react';
+
+type Photo = { id: string; src: string; alt: string; width: number; height: number };
+
+export function Gallery({ photos }: { photos: Photo[] }) {
+  return (
+    <Masonry columns={{ 0: 1, 640: 2, 1024: 3 }} gap={16}>
+      {photos.map((photo) => (
+        <img
+          key={photo.id}
+          src={photo.src}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+      ))}
+    </Masonry>
+  );
+}
+```
+
+Each child is wrapped in an absolutely positioned `div` sized to the column width, and the container’s height is set to the tallest column. Every wrapper is watched with a `ResizeObserver`, so when an image without dimensions finishes loading and grows, the grid lays itself out again. In a test with unsized images there were no overlapping items once they loaded.
+
+Still, give images `width` and `height` attributes (or an `aspect-ratio`) when you have them. The first layout is then correct straight away, instead of shuffling as images arrive.
+
+## Choosing columns
+
+The `columns` prop takes four shapes:
+
+```tsx
+// Always 4 columns
+<Masonry columns={4}>{items}</Masonry>;
+
+// As many columns of at least 250px as fit
+<Masonry columns={{ type: 'auto', minColumnWidth: 250 }}>{items}</Masonry>;
+
+// Named breakpoints
+<Masonry columns={{ sm: 2, md: 3, lg: 4, xl: 5 }}>{items}</Masonry>;
+
+// Pixel breakpoints: { minWidth: columns }
+<Masonry columns={{ 480: 2, 768: 3, 1200: 4 }}>{items}</Masonry>;
+```
+
+If you leave it out, the default is `auto` with a 250px minimum column width. Two details matter when you pick breakpoints:
+
+- **Breakpoints are measured against the container’s width, not the viewport.** A grid inside a 600px sidebar uses the 600px rule even on a wide screen. That’s usually what you want for a component.
+- **Below the smallest breakpoint, the smallest breakpoint’s value still applies.** The named breakpoints are `sm` = 640, `md` = 768, `lg` = 1024 and `xl` = 1280, so `{ sm: 2, md: 3 }` still gives a 500px-wide container two columns. If you want a single column on phones, add a `0` breakpoint, as in `{ 0: 1, 640: 2, 1024: 3 }` above.
+
+> A real smart-masonry-grid layout of cards with different heights. Drag the container-width slider to see the pixel breakpoints switch between one and four columns based on the container, not the window. Append cards to the end or shuffle their heights and the grid re-packs itself.
+
+
+## Add infinite scroll with onReachEnd
+
+`onReachEnd` fires when the bottom of the grid comes within `reachEndThreshold` pixels (default 200) of the viewport:
+
+```tsx
+import { useCallback, useState } from 'react';
+import { Masonry } from 'smart-masonry-grid/react';
+
+type Photo = { id: string; src: string; alt: string };
+
+export function InfiniteGallery({ loadPage }: { loadPage: (page: number) => Promise<Photo[]> }) {
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [page, setPage] = useState(1);
+
+  const loadMore = useCallback(async () => {
+    const next = await loadPage(page);
+    setPhotos((prev) => [...prev, ...next]);
+    setPage((p) => p + 1);
+  }, [loadPage, page]);
+
+  return (
+    <Masonry columns={{ type: 'auto', minColumnWidth: 240 }} gap={12} animate onReachEnd={loadMore}>
+      {photos.map((photo) => (
+        <img key={photo.id} src={photo.src} alt={photo.alt} style={{ display: 'block', width: '100%' }} />
+      ))}
+    </Masonry>
+  );
+}
+```
+
+It fires once, then re-arms when the number of children changes, so it won’t hammer your API while a page is loading. It also fires whenever the bottom of the grid is already in view, so starting from an empty array loads the first page, and pages keep loading until the screen is full. (That’s how it behaved in a browser test: three pages on load, then one more per scroll to the bottom.)
+
+> Items are tracked by position, so **append** new items to the end. That’s also where the entry animation from `animate` is applied.
+
+## Virtualize large lists with VirtualMasonry
+
+`<Masonry>` mounts every child. That’s fine for a few hundred cards, but for thousands it means thousands of DOM nodes. `<VirtualMasonry>` takes a count and a render function instead, and only renders items inside (or near) its scroll area:
+
+```tsx
+import { VirtualMasonry } from 'smart-masonry-grid/react';
+
+type Photo = { id: string; src: string; alt: string; width: number; height: number };
+
+export function BigGallery({ photos }: { photos: Photo[] }) {
+  return (
+    <VirtualMasonry
+      totalItems={photos.length}
+      height={800}
+      columns={{ type: 'auto', minColumnWidth: 220 }}
+      gap={12}
+      estimatedItemHeight={280}
+      renderItem={(index) => {
+        const photo = photos[index];
+        return (
+          <img
+            src={photo.src}
+            alt={photo.alt}
+            style={{ display: 'block', width: '100%', aspectRatio: `${photo.width} / ${photo.height}` }}
+          />
+        );
+      }}
+    />
+  );
+}
+```
+
+Things to know:
+
+- **`height` is required.** `VirtualMasonry` is its own scroll container with a fixed pixel height; it doesn’t virtualize against the window scroll.
+- **Unmeasured items use `estimatedItemHeight`** (default 300) until they render and are measured. The closer the estimate, the less the layout moves as you scroll. An `aspect-ratio` on images gives each item its real height on the first render.
+- **`overscan`** (default 600px) is how far above and below the visible area items are kept mounted. `placeholder` lets you show an element while an item is being measured.
+
+In a quick test with 10,000 photos in an 800px-tall container, about 20 to 30 items were in the DOM at any time, and none of them overlapped.
+
+## Animations and layout callbacks
+
+`animate` fades and slides items in the first time they’re laid out. Pass `true` for the defaults (300ms, `ease-out`, 20px offset) or an object:
+
+```tsx
+<Masonry animate={{ duration: 400, easing: 'ease-out', offset: 24 }}>{items}</Masonry>
+```
+
+`onLayout` receives the computed positions, column heights and total height after each layout pass. Wrap it in `useCallback`: a new function on every render makes the grid run a fresh layout pass each time your component re-renders.
+
+## When to use something else
+
+- **Simple, static content where reading order doesn’t matter:** plain CSS `columns` needs no JavaScript and works before hydration.
+- **When native CSS masonry ships in the browsers you support,** it will be the lighter option.
+- **For a long-established React option,** [masonic](https://github.com/jaredLunde/masonic) is another virtualized masonry library.
+
+smart-masonry-grid is a good fit when you want measured, left-to-right masonry, responsive columns, and virtualization from one small package with no dependencies.
+
+## FAQ
+
+### Does it work with Next.js and server rendering?
+
+Yes, with a caveat. The `/react` entry is marked `'use client'`, so you can import it from a Server Component page. On the server there’s nothing to measure, though: `<Masonry>` renders its items with `visibility: hidden` and lays them out once JavaScript runs in the browser, and `<VirtualMasonry>` renders an empty scroll container. The CSS-columns fallback mentioned in the README (`getSSRStyles` and `ssrFallback`) belongs to the vanilla `MasonryGrid` class, not the React components.
+
+### Can I use it without React?
+
+Yes. The main entry, `smart-masonry-grid`, exports a framework-free `MasonryGrid` class that takes a container element and options such as `columns`, `gap` and `virtualize`.
+
+### Does it include TypeScript types?
+
+Yes. Both entry points ship declarations, including `MasonryProps`, `VirtualMasonryProps`, `ColumnsProp` and `LayoutOutput`.
+
+### Why are my items squeezed into a narrow strip?
+
+Columns are worked out from the container’s own width, and the items are absolutely positioned, so they don’t give the container any width. If `<Masonry>` sits inside something that shrinks to fit its content (a flex item, `inline-block`, an absolutely positioned box), the grid ends up almost zero pixels wide. Give that parent a width, for example `width: 100%` or `flex: 1`.
+
+---
+
+Install it with `npm install smart-masonry-grid` and import from `smart-masonry-grid/react`. The [docs site](https://littleboy9.github.io/smart-masonry-grid/) has a live demo, and the source is on [GitHub](https://github.com/LittleBoy9/smart-masonry-grid).
+
+---
+
+# How to Build a Lightroom-Style RGB Curves Editor in React
+
+URL: https://npm.sounakdas.in/blog/rgb-curves-editor-react
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: rgb-curve
+
+**In short:** Render <RGBCurve onChange={…} /> to get a Lightroom-style curves editor; every change gives you the control points and a 256-entry lookup table per channel. Run each pixel through those tables with applyLUT to grade an image on a canvas. Use rgb-curve 1.1.0 or later.
+
+Render `<RGBCurve />` from the rgb-curve package. You get a curves editor with Master, Red, Green and Blue channels, and its `onChange` hands you both the control points and a 256-entry lookup table (LUT) per channel. Running each pixel of an image through those tables applies the grade.
+
+This guide uses [rgb-curve](/packages/rgb-curve) to build the editor, wire it to a photo on a `<canvas>`, add presets and a histogram, and restyle it.
+
+## How a curves editor works
+
+A tone curve maps every input brightness (0–255) to an output brightness. The diagonal line from (0, 0) to (255, 255) changes nothing. Drag the middle up and the image gets brighter; make an S-shape and it gains contrast.
+
+rgb-curve keeps a list of control points for each channel and fits a smooth spline through them. From that spline it builds a **LUT**: a `Uint8Array` of 256 values where `lut.red[100]` is the new red value for an input of 100. Applying a curve to a pixel is then just three array lookups, which is why it’s practical to run on every pixel of a photo.
+
+The bundled `applyLUT(r, g, b, lut)` helper runs each value through its own channel’s curve first, then through the master curve.
+
+## Install
+
+```bash
+npm install rgb-curve
+```
+
+React and React DOM 18 or newer are peer dependencies; there are no other dependencies. All styling is done with inline styles, so there’s no CSS file to import.
+
+> Make sure you get **1.1.0 or later**. Version 1.0.2 was published without its compiled files, so importing it fails with a “module not found” error. If your lockfile pins it, run `npm install rgb-curve@latest`.
+
+## Render the editor
+
+```tsx
+import { RGBCurve } from 'rgb-curve';
+
+export function CurvesPanel() {
+  return (
+    <RGBCurve
+      width={280}
+      height={280}
+      onChange={({ points, lut, activeChannel }) => {
+        console.log(activeChannel, points[activeChannel]);
+        console.log('mid-grey now maps to', lut.master[128]);
+      }}
+    />
+  );
+}
+```
+
+`width` and `height` are in CSS pixels and default to 300. The canvas is scaled by `devicePixelRatio`, so lines stay sharp on high-density screens.
+
+How the editor behaves, verified against the published code:
+
+- **Click** (or tap) anywhere on the graph to add a point there. Clicks within 5 units of an existing point’s x position are ignored.
+- **Drag** a point to move it, with a mouse, finger or pen. The drag keeps tracking if you move outside the graph. Points can’t be dragged past their neighbours, and the two end points stay pinned to x = 0 and x = 255 (you can still move them up and down).
+- **Double-click** a point to remove it. The end points can’t be removed.
+- **Tabs** switch between Master, Red, Green and Blue. Hide them with `showTabs={false}`, or drive them yourself with `activeChannel` and `onChannelChange`.
+
+One detail that catches people out: **`onChange` only fires when the curve changes**, either from an edit or from a ref method. It doesn’t fire on mount. If you need the starting LUT, build it yourself with `generateLUT`, as in the next section.
+
+## Apply the curve to an image
+
+The cleanest setup is to keep the points in your own state (controlled mode), derive the LUT from them with `generateLUT`, and re-apply it in an effect. That way presets and reset buttons update the image too, not only mouse edits:
+
+```tsx
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RGBCurve, applyLUT, generateLUT, getDefaultChannelPoints, type ChannelPoints } from 'rgb-curve';
+
+const contrast: ChannelPoints = {
+  ...getDefaultChannelPoints(),
+  master: [
+    { x: 0, y: 0 },
+    { x: 64, y: 48 },
+    { x: 192, y: 208 },
+    { x: 255, y: 255 },
+  ],
+};
+
+export function PhotoCurves({ src }: { src: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [original, setOriginal] = useState<ImageData | null>(null);
+  const [points, setPoints] = useState<ChannelPoints>(getDefaultChannelPoints);
+  const lut = useMemo(() => generateLUT(points), [points]);
+
+  // Load the photo once and keep a copy of its untouched pixels.
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      ctx.drawImage(img, 0, 0);
+      setOriginal(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    };
+    img.src = src;
+  }, [src]);
+
+  // Re-apply the curves to the original pixels whenever they change.
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx || !original) return;
+
+    const out = new ImageData(new Uint8ClampedArray(original.data), original.width, original.height);
+    const px = out.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, g, b] = applyLUT(px[i], px[i + 1], px[i + 2], lut);
+      px[i] = r;
+      px[i + 1] = g;
+      px[i + 2] = b;
+    }
+    ctx.putImageData(out, 0, 0);
+  }, [original, lut]);
+
+  return (
+    <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <div>
+        <RGBCurve points={points} onChange={(data) => setPoints(data.points)} />
+        <button onClick={() => setPoints(contrast)}>Contrast</button>
+        <button onClick={() => setPoints(getDefaultChannelPoints())}>Reset</button>
+      </div>
+      <canvas ref={canvasRef} style={{ maxWidth: '100%' }} />
+    </div>
+  );
+}
+```
+
+Tested against a grey ramp, the Contrast preset mapped input values 64, 128 and 192 to 48, 128 and 208, and Reset restored them.
+
+> The rgb-curve editor wired to a test image on a canvas: drag the Master, Red, Green or Blue curve and the lookup table is applied to every pixel as you edit. Try the Contrast, Fade, Warm and Cool presets, compare against the original, and watch where mid-grey 128 ends up.
+
+
+A few notes:
+
+- **Always start from the original pixels.** Applying a LUT to an already-graded image compounds the changes.
+- **Cross-origin images** need CORS headers from their server, or `getImageData` throws because the canvas is “tainted”.
+- **Large photos** mean millions of lookups per change, on the main thread. If dragging feels sluggish, grade a downscaled preview while editing and apply the curve to the full-size image on export.
+- If you pass `interpolation="catmullRom"` to the editor, pass the same value to `generateLUT(points, 'catmullRom')` so the image matches the curve on screen.
+
+## Presets and reset without controlled state
+
+If you’d rather let the component own its state, use `defaultPoints` for the starting curve and a ref for the actions:
+
+```tsx
+import { useRef } from 'react';
+import { RGBCurve, type RGBCurveRef } from 'rgb-curve';
+
+export function UncontrolledCurves() {
+  const curveRef = useRef<RGBCurveRef>(null);
+
+  return (
+    <>
+      <RGBCurve
+        ref={curveRef}
+        defaultPoints={{ master: [{ x: 0, y: 0 }, { x: 128, y: 150 }, { x: 255, y: 255 }] }}
+        onChange={({ lut }) => console.log(lut.master[128])}
+      />
+      <button onClick={() => curveRef.current?.resetChannel('red')}>Reset red</button>
+      <button onClick={() => curveRef.current?.reset()}>Reset all</button>
+    </>
+  );
+}
+```
+
+The ref also has `getLUT()`, `getPoints()` and `setPoints(points)`. Calls that change the curve fire `onChange` as well.
+
+## Show a histogram behind the curve
+
+Pass `showHistogram` and 256 counts in `histogramData`, one per brightness level. The editor scales the bars so the largest count fills the height, so you can pass raw pixel counts straight in. Any array of numbers works; use a `Uint32Array` or a plain `number[]`, because an 8-bit `Uint8Array` would wrap around above 255:
+
+```tsx
+export function histogramFrom(image: ImageData): Uint32Array {
+  const counts = new Uint32Array(256);
+  const px = image.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const luma = Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+    counts[luma]++;
+  }
+  return counts;
+}
+```
+
+Then render `<RGBCurve showHistogram histogramData={histogramFrom(original)} />`. You can also turn the histogram on with `styles.histogram.show`, next to its `opacity` and `fillColor`; if you set both, the `showHistogram` prop wins.
+
+## Change the look
+
+The default theme is dark. Everything visual goes through the `styles` prop, which is merged over the defaults, so you only pass what you change. Here’s a light theme:
+
+```tsx
+<RGBCurve
+  styles={{
+    container: { background: '#f5f5f5', padding: 12 },
+    canvasWrapper: { background: '#ffffff', border: '1px solid #e0e0e0' },
+    grid: { color: '#e0e0e0', diagonalColor: '#d0d0d0', subdivisions: 4 },
+    curve: { master: { color: '#333333', width: 2, shadowBlur: 0 } },
+    controlPoint: { fill: '#ffffff', stroke: '#333333', activeFill: '#ffca28' },
+    tabs: { background: '#e0e0e0', tab: { color: '#666666', activeColor: '#000000', activeBackground: '#ffffff' } },
+  }}
+/>
+```
+
+`container` and `canvasWrapper` take any React `CSSProperties`. `grid`, `curve` (one entry per channel), `controlPoint`, `tabs` and `histogram` take the options shown above, and `className` is applied to the outer container.
+
+## When to use something else
+
+- **Fluid layouts:** the editor is a fixed pixel size. To fill a resizable panel, measure the panel and pass `width` and `height` yourself.
+- **Video or very large images in real time:** apply the LUT on the GPU, for example as a WebGL texture lookup, instead of a JavaScript loop. You can still use rgb-curve for the UI and pass its LUT to the shader.
+- **Just brightness or contrast:** CSS `filter: brightness() contrast()` needs no editor at all.
+
+## FAQ
+
+### Does it work with Next.js?
+
+Yes, in a client component. The package uses React state and effects and doesn’t ship a `'use client'` directive, so add `'use client'` to the file that renders `<RGBCurve>`. It server-renders without errors; the canvas is drawn once it mounts in the browser.
+
+### Does it work on touch screens?
+
+Yes, from 1.1.0. The editor uses pointer events, so adding and dragging points works with a finger or a pen, and the page doesn’t scroll while you drag on the graph. Removing a point is a double-click, which touch browsers don’t reliably send, so give touch users a way out such as a Reset button that calls `curveRef.current?.reset()`.
+
+### What’s the difference between monotone and Catmull-Rom interpolation?
+
+`monotone` (the default) is a monotone cubic spline, so the curve never overshoots between your points. `catmullRom` gives a slightly looser curve that can overshoot; the output is clamped to 0–255 either way.
+
+### Does it include TypeScript types?
+
+Yes. `RGBCurveProps`, `RGBCurveRef`, `ChannelPoints`, `CurvePoint`, `LUTData`, `CurveChangeData` and the style interfaces are all exported.
+
+### Can I use the LUT without the component?
+
+Yes. `generateLUT`, `generateChannelLUT`, `applyLUT` and `getDefaultChannelPoints` are plain functions, so you can apply a saved curve on export, or in a Web Worker, without rendering the editor.
+
+---
+
+Install it with `npm install rgb-curve`. There’s a [live demo](https://littleboy9.github.io/rgb-curve/), and the source is on [GitHub](https://github.com/LittleBoy9/rgb-curve).
+
+---
+
+# How to View and Search Node.js Logs in a Browser While You Develop
+
+URL: https://npm.sounakdas.in/blog/view-nodejs-logs-in-browser-ui
+Published: 2026-12-04 · Updated: 2026-12-06
+Packages: dev-log-monitor
+
+**In short:** Add import 'dev-log-monitor/auto' to your entry file to capture console and logger output in a local web UI at localhost:3333, with live search, per-request trace IDs, parsed stack traces and breadcrumbs. It masks secrets, listens on localhost only and does nothing in production.
+
+Add `import 'dev-log-monitor/auto'` as the first line of your app’s entry file. In development it captures every `console.log`, `info`, `warn`, `error` and `debug` call, saves each one to `.dev-log/` as JSON Lines, and serves a live, filterable log viewer at `http://localhost:3333`. When `NODE_ENV=production` it does nothing.
+
+This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.1.0 or later.
+
+## Why look at dev logs in a browser?
+
+Terminal output is fine until several requests interleave, a stack trace pushes the interesting line off-screen, or you need to know what happened just before an error. [dev-log-monitor](/packages/dev-log-monitor) keeps your terminal output as it is and adds a second view:
+
+- **Live updates** over a WebSocket, with level buttons, a context and source filter, time ranges (5 min to 24 h) and search across message, context and metadata, with optional regex.
+- **Per-request trace IDs**, so one request’s lines can be told apart from another’s.
+- **Errors with context**: a parsed stack trace with your own frames highlighted and `node_modules` frames collapsed, plus “breadcrumbs” (the earlier log lines from the same request).
+- **Export** of the filtered list as JSON, CSV or plain text.
+
+## What you need
+
+- **Node.js 18 or newer.**
+- Express and `@nestjs/common` are optional peer dependencies, needed only for their integrations.
+
+```bash
+npm install dev-log-monitor
+echo ".dev-log/" >> .gitignore
+```
+
+> Install it as a regular dependency, not a dev dependency. The import stays in your entry file in every environment, and it simply does nothing in production. As a dev dependency, a production install that omits dev dependencies would fail at that import.
+
+## Set it up in Express
+
+```js
+// server.mjs
+import { expressContextMiddleware } from 'dev-log-monitor/auto'
+import express from 'express'
+
+const app = express()
+app.use(expressContextMiddleware())
+
+app.get('/orders/:id', (req, res) => {
+  console.log('fetching order', { id: req.params.id })
+  console.warn('inventory service slow', { ms: 840 })
+  if (req.params.id === '42') throw new Error('order 42 has no line items')
+  res.json({ id: req.params.id })
+})
+
+app.use((err, req, res, next) => {
+  console.error(err)
+  res.status(500).json({ error: err.message })
+})
+
+app.listen(3012, () => console.log('API listening on http://localhost:3012'))
+```
+
+On startup it prints `[dev-log] UI available at http://localhost:3333`, and your own `console` output still appears in the terminal as normal. This is the real terminal output after one request to `/orders/42` (stack paths shortened):
+
+```text
+$ node server.mjs
+API listening on http://localhost:3012
+[dev-log] UI available at http://localhost:3333
+fetching order { id: '42' }
+inventory service slow { ms: 840 }
+Error: order 42 has no line items
+    at file:///…/server.mjs:10:37
+    at Layer.handleRequest (…/node_modules/router/lib/layer.js:169:33)
+```
+
+ Logs written while it’s still starting up are kept and stored once it’s ready, so there’s nothing to wait for. `expressContextMiddleware()` gives each request a trace ID, returns it in an `X-Trace-Id` response header, and attaches it to every console call made while handling that request. The context comes from `AsyncLocalStorage`, so it survives `await`.
+
+Requesting `/orders/42` produced this error entry (from the UI’s `/api/logs` endpoint, trimmed):
+
+```json
+{
+  "level": "error",
+  "message": "order 42 has no line items",
+  "source": "console",
+  "traceId": "b13d0689-9d7e-4068-9d11-2b5d60ba960b",
+  "caller": "server.mjs:16",
+  "breadcrumbs": [
+    { "level": "info", "message": "fetching order", "msAgo": 2 },
+    { "level": "warn", "message": "inventory service slow", "msAgo": 1 }
+  ],
+  "parsedStack": [
+    { "function": "anonymous", "file": "server.mjs", "line": 11, "isApp": true },
+    { "function": "Layer.handleRequest", "file": "layer.js", "line": 169, "isApp": false }
+  ]
+}
+```
+
+`caller` is the line that logged the entry (the `console.error` in the error handler), and the breadcrumbs are the two lines the same request logged before failing. The first stack frame is flagged as your code (`server.mjs:11`, the `throw`). The remaining framework frames are collapsed in the UI. Objects passed as the second argument to `console.log` are stored as structured metadata, so `{ id: '42' }` is searchable.
+
+You can import from either `dev-log-monitor/auto` or `dev-log-monitor`, or both: they share one logger, so the integrations line up and only one server starts. The bare `import 'dev-log-monitor/auto'` is what turns everything on.
+
+## Set it up in NestJS
+
+Route Nest’s own logger through dev-log-monitor and add the context interceptor:
+
+```ts
+// main.ts
+import { devLogger, DevLogContextInterceptor } from 'dev-log-monitor/auto';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { logger: devLogger.nest() });
+  app.useGlobalInterceptors(new DevLogContextInterceptor());
+  await app.listen(3000);
+}
+bootstrap();
+```
+
+As with Express, each request gets an `X-Trace-Id` header, and every log line written while handling it, including inside your controllers and services, carries the same trace ID.
+
+In services, create a scoped logger so entries carry a context name:
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { devLogger } from 'dev-log-monitor/auto';
+
+@Injectable()
+export class UsersService {
+  private logger = devLogger.create('UsersService');
+
+  find(id: string) {
+    this.logger.info('Looking up user', { id });
+    return { id };
+  }
+}
+```
+
+Nest’s built-in contexts (`NestFactory`, `RoutesResolver`, your controllers) and your own (`UsersService`) all show up in the UI’s context filter.
+
+## Use the UI
+
+Open `http://localhost:3333`. It loads the stored logs and then streams new ones as they arrive. The keyboard shortcuts:
+
+| Key | Action |
+|-----|--------|
+| `/` | Focus search |
+| `j` / `k` | Next / previous entry |
+| `Enter` | Expand or collapse the selected entry |
+| `1`–`4` | Show all / info / warn / error |
+| `t` | Toggle dark/light theme |
+| `m` | Toggle the metrics panel |
+| `e` | Export |
+| `c` | Clear logs |
+| `?` | Show shortcuts |
+
+## Configure it
+
+Configuration is done with environment variables:
+
+| Variable | Default | What it does |
+|----------|---------|--------------|
+| `DEV_LOG_PORT` | `3333` | UI port |
+| `DEV_LOG_HOST` | `127.0.0.1` | Interface the UI listens on (this machine only by default) |
+| `DEV_LOG_DIR` | `.dev-log` | Where log files go |
+| `DEV_LOG_RETENTION` | `3` | Days of log files to keep |
+| `DEV_LOG_CONSOLE` | `true` | Print `devLogger`/Nest entries to the terminal |
+| `DEV_LOG_INTERCEPT` | `true` | Capture `console.*` calls |
+| `DEV_LOG_STORAGE_LEVEL` | `debug` | Lowest level written to disk |
+| `DEV_LOG_DISABLE` | `false` | Turn it off entirely |
+
+Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by default at 50 MB per file and 100 MB in total. A small CLI ships with the package: run `npx dev-log status` to see files and sizes, and `npx dev-log clear` to delete them. It looks in `./.dev-log`, or in `DEV_LOG_DIR` if you’ve set it.
+
+## Secrets and the UI
+
+Two things matter once real data flows through your dev server.
+
+**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs and `Bearer` credentials. For a sensitive key, short values are replaced entirely, while longer ones keep their first and last two characters, so `hunter2` is stored as `hu***r2`. Pass `configureMasking({ fullMask: true })` to hide the whole value. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
+
+> dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` keeps only its first and last two characters (`hunter2` → `hu***r2`, or `*******` with `fullMask: true`), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
+
+
+**The UI only listens on `127.0.0.1`.** It has no login and shows everything your app logs, so other machines can’t open it unless you set `DEV_LOG_HOST=0.0.0.0`. That’s useful when the app runs in a container you browse to from the host, but keep it on a trusted network.
+
+## When to use something else
+
+dev-log-monitor is a development tool. For production logging, use a structured logger such as [pino](https://getpino.io) or [winston](https://github.com/winstonjs/winston) and send the output to a log aggregation service. If you only want pino’s JSON to be readable in the terminal, `pino-pretty` covers that. To step through code or inspect objects interactively, run `node --inspect` and attach Chrome DevTools. And if you’re after CPU, memory and event loop numbers rather than log lines, [termiwatch](/packages/termiwatch) shows them in the terminal.
+
+## FAQ
+
+### Does dev-log-monitor run in production?
+
+No. With `NODE_ENV=production`, or `DEV_LOG_DISABLE=true`, the auto-import doesn’t start the server or intercept the console. Your logs behave exactly as they would without it.
+
+### Does it change what I see in the terminal?
+
+Not for `console` calls: they are captured and then printed as usual. Entries created through `devLogger` (including Nest’s logger) are printed in dev-log’s own format, with level, context and timing delta.
+
+### Can I use it with winston, pino or bunyan?
+
+Yes. Pass your logger to `wrapLogger(logger, 'winston')` (or `'pino'`, `'bunyan'`) and its output is forwarded to the UI as well, masked like everything else.
+
+### How do I change the port?
+
+Set `DEV_LOG_PORT`, for example `DEV_LOG_PORT=4000 node server.mjs`. If the port is taken, it prints a warning and keeps running without the UI instead of crashing your app.
+
+---
+
+Install it with `npm install dev-log-monitor`. Docs are at [littleboy9.github.io/dev-log-monitor](https://littleboy9.github.io/dev-log-monitor/), and source and issues are on [GitHub](https://github.com/LittleBoy9/dev-log-monitor).

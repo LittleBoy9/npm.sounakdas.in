@@ -1,0 +1,132 @@
+.mc-demo {
+  --mc: #db2777;
+  --mc-ink: #9d174d;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.mc-demo button {
+  font-family: inherit;
+}
+
+.mc-demo button:focus-visible {
+  outline: 2px solid var(--mc);
+  outline-offset: 2px;
+}
+
+.mc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.mc-tabs {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+}
+
+.mc-tab {
+  border: none;
+  background: transparent;
+  padding: 0.38rem 0.95rem;
+  border-radius: 7px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.mc-tab[aria-selected='true'] {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.mc-replay {
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--mc);
+  background: var(--mc);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mc-replay:hover {
+  background: var(--mc-ink);
+}
+
+.mc-themes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mc-themes-label {
+  margin-right: 0.15rem;
+  font: 0.74rem var(--font-mono);
+  color: var(--text-muted);
+}
+
+.mc-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.3rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  font: 500 0.75rem var(--font-mono);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.mc-theme:hover {
+  border-color: color-mix(in srgb, var(--mc) 35%, var(--border));
+}
+
+.mc-theme[aria-pressed='true'] {
+  border-color: var(--mc);
+  color: var(--mc-ink);
+  background: color-mix(in srgb, var(--mc) 8%, var(--bg-secondary));
+}
+
+.mc-theme-swatch {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18);
+}
+
+.mc-panel {
+  min-width: 0;
+}
+
+.mc-chart {
+  width: 100%;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  line-height: normal;
+}
+
+.mc-demo .mc-code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: #18181b;
+  color: #e4e4e7;
+  font: 0.75rem/1.5 var(--font-mono);
+}

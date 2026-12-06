@@ -2,8 +2,10 @@
 title: "How to Build Animated Charts in React (Bar, Line and Donut)"
 description: "Add spring-animated SVG charts to a React app with motionchart: bar, line and donut examples, themes, animation tuning, export and Next.js setup."
 date: 2026-12-04
+updated: 2026-12-06
 packages: [motionchart]
 tags: [react, charts, animation, data-visualization, svg]
+tldr: "Install motionchart and motion, then render <MotionBar>, <MotionLine> or <MotionPie> with plain data arrays: the charts are SVG and animate in with spring physics by default. Tune the motion with the animation prop, pick one of eight themes, and import the charts from a Client Component in Next.js."
 ---
 
 Install `motionchart` and its animation engine with `npm install motionchart motion`, then render `<MotionBar data={...} />` with an array of `{ label, value }` objects. Every chart is plain SVG, and its bars, lines and slices animate in on mount with spring physics by default. You don’t need a CSS file, a canvas or any config.
@@ -136,6 +138,10 @@ export function TrafficSources() {
     />
   );
 }
+```
+
+```demo motionchart-gallery title="Bar, line and donut charts with themes"
+The bar, line and donut charts from this guide rendered live with motionchart. Switch between chart types and built-in themes, and press Replay to watch the spring entrance animation again. Each chart resizes to fit its container.
 ```
 
 ## Tune the animation

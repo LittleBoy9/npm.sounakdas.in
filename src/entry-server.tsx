@@ -13,7 +13,7 @@ import {
   buildPackageMeta,
   buildPostMeta,
 } from './seo/meta'
-import { posts, findPost, registerPostBodies } from './blog/posts'
+import { posts, findPost, getPostBody, postsForPackage, registerPostBodies } from './blog/posts'
 import { renderHead } from './seo/head'
 
 // renderToString is synchronous, so every post body must be available up front.
@@ -65,12 +65,12 @@ function metaFor(url: string) {
 
   if (url.startsWith('/packages/')) {
     const pkg = packages.find((p) => p.id === url.slice('/packages/'.length))
-    if (pkg) return buildPackageMeta(pkg, site)
+    if (pkg) return buildPackageMeta(pkg, site, postsForPackage(pkg.id))
   }
 
   if (url.startsWith('/blog/')) {
     const post = findPost(url.slice('/blog/'.length))
-    if (post) return buildPostMeta(post, packages, site)
+    if (post) return buildPostMeta(post, packages, site, getPostBody(post.slug))
   }
 
   return buildNotFoundMeta()
