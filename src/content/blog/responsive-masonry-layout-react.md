@@ -2,7 +2,7 @@
 title: "How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)"
 description: "Lay out cards and photos of different heights in a Pinterest-style masonry grid in React, add infinite scroll, and virtualize it for thousands of items."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [smart-masonry-grid]
 tags: [react, masonry, layout, virtualization, infinite-scroll]
 tldr: "Wrap your items in <Masonry> from smart-masonry-grid/react: it measures each item and places it in the shortest column, with responsive column counts and infinite scroll through onReachEnd. Use <VirtualMasonry> for thousands of items, keeping only the visible ones in the DOM."
@@ -166,7 +166,7 @@ In a quick test with 10,000 photos in an 800px-tall container, about 20 to 30 it
 
 ## Animations and layout callbacks
 
-`animate` fades and slides items in the first time they’re laid out. Pass `true` for the defaults (300ms, `ease-out`, 20px offset) or an object:
+`animate` fades and slides items in the first time they’re laid out. From 0.2.2 it’s skipped for visitors who have asked their system for reduced motion, so you don’t need to check that yourself. Pass `true` for the defaults (300ms, `ease-out`, 20px offset) or an object:
 
 ```tsx
 <Masonry animate={{ duration: 400, easing: 'ease-out', offset: 24 }}>{items}</Masonry>

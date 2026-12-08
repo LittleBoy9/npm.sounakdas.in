@@ -2,7 +2,7 @@
 title: "How to View and Search Node.js Logs in a Browser While You Develop"
 description: "Add one import to an Express, NestJS or plain Node.js app to get a local web UI with live, searchable logs, per-request trace IDs and parsed stack traces."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [dev-log-monitor]
 tags: [logging, debugging, express, nestjs, nodejs]
 tldr: "Add import 'dev-log-monitor/auto' to your entry file to capture console and logger output in a local web UI at localhost:3333, with live search, per-request trace IDs, parsed stack traces and breadcrumbs. It masks secrets, listens on localhost only and does nothing in production."
@@ -10,7 +10,7 @@ tldr: "Add import 'dev-log-monitor/auto' to your entry file to capture console a
 
 Add `import 'dev-log-monitor/auto'` as the first line of your app’s entry file. In development it captures every `console.log`, `info`, `warn`, `error` and `debug` call, saves each one to `.dev-log/` as JSON Lines, and serves a live, filterable log viewer at `http://localhost:3333`. When `NODE_ENV=production` it does nothing.
 
-This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.1.0 or later.
+This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.2.0 or later, which hides sensitive values completely by default.
 
 ## Why look at dev logs in a browser?
 
@@ -174,10 +174,10 @@ Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by defaul
 
 Two things matter once real data flows through your dev server.
 
-**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs and `Bearer` credentials. For a sensitive key, short values are replaced entirely, while longer ones keep their first and last two characters, so `hunter2` is stored as `hu***r2`. Pass `configureMasking({ fullMask: true })` to hide the whole value. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
+**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs, email addresses and `Bearer` or `Basic` credentials of any length. A value under a sensitive key is replaced with a fixed-length `********`, so not even its length is stored. If you’d rather see enough to tell values apart, `configureMasking({ fullMask: false })` keeps the first and last two characters instead, so `hunter2` is stored as `hu***r2`. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
 
 ```demo masking-pipeline title="What the masker stores"
-dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` keeps only its first and last two characters (`hunter2` → `hu***r2`, or `*******` with `fullMask: true`), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
+dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` is replaced with a fixed-length mask (`hunter2` → `********`, or `hu***r2` with the `fullMask: false` opt-in), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
 ```
 
 **The UI only listens on `127.0.0.1`.** It has no login and shows everything your app logs, so other machines can’t open it unless you set `DEV_LOG_HOST=0.0.0.0`. That’s useful when the app runs in a container you browse to from the host, but keep it on a trusted network.

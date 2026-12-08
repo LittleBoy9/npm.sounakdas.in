@@ -54,7 +54,7 @@ function packageNode(pkg: Package, canonical: string) {
     name: pkg.name,
     description: pkg.description,
     url: canonical,
-    codeRepository: pkg.github,
+    ...(pkg.github ? { codeRepository: pkg.github } : {}),
     version: pkg.version,
     datePublished: pkg.publishedAt,
     license: 'https://opensource.org/licenses/MIT',

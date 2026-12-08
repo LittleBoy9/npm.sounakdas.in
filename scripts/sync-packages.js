@@ -136,7 +136,7 @@ function buildLlmsTxt(packages, posts, site, today) {
         `Version ${pkg.version}, ${pkg.license} licensed, ` +
         `${pkg.weeklyDownloads} weekly / ${pkg.totalDownloads} total downloads. ` +
         `Install with \`npm install ${pkg.name}\`. ` +
-        `Tags: ${pkg.tags.join(', ')}. Source: ${pkg.github}`
+        `Tags: ${pkg.tags.join(', ')}.${pkg.github ? ` Source: ${pkg.github}` : ''}`
     )
   }
 

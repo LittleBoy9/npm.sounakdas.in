@@ -2,7 +2,7 @@
 title: "How to Build a Lightroom-Style RGB Curves Editor in React"
 description: "Add a Photoshop/Lightroom-style tone curve editor to a React app, then apply the 256-value lookup tables it produces to an image on a canvas."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [rgb-curve]
 tags: [react, color-grading, canvas, image-editing]
 tldr: "Render <RGBCurve onChange={…} /> to get a Lightroom-style curves editor; every change gives you the control points and a 256-entry lookup table per channel. Run each pixel through those tables with applyLUT to grade an image on a canvas. Use rgb-curve 1.1.0 or later."
@@ -57,6 +57,7 @@ How the editor behaves, verified against the published code:
 - **Click** (or tap) anywhere on the graph to add a point there. Clicks within 5 units of an existing point’s x position are ignored.
 - **Drag** a point to move it, with a mouse, finger or pen. The drag keeps tracking if you move outside the graph. Points can’t be dragged past their neighbours, and the two end points stay pinned to x = 0 and x = 255 (you can still move them up and down).
 - **Double-click** a point to remove it. The end points can’t be removed.
+- **Use the keyboard** (1.2.0 and later). Tab moves through the channel tabs and the points, each of which is a slider for screen readers. The arrow keys move the focused point by 1, or by 10 with Shift. Delete or Backspace removes it, and Insert or `+` adds a new point halfway to the next one.
 - **Tabs** switch between Master, Red, Green and Blue. Hide them with `showTabs={false}`, or drive them yourself with `activeChannel` and `onChannelChange`.
 
 One detail that catches people out: **`onChange` only fires when the curve changes**, either from an edit or from a ref method. It doesn’t fire on mount. If you need the starting LUT, build it yourself with `generateLUT`, as in the next section.

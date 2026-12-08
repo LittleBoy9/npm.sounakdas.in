@@ -6,7 +6,7 @@
     <atom:link href="https://npm.sounakdas.in/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Guides for the open source npm packages by Sounak Das.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>How to Add Ready-Made Tailwind CSS Components to a React App</title>
       <link>https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react</link>
@@ -102,7 +102,7 @@
       <link>https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal</link>
       <guid isPermaLink="true">https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal</guid>
       <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor.</description>
+      <description>Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Event loop delay is lag beyond the expected timer interval, so an idle app reads about 1 ms, and utilisation (ELU) is the clearest sign of a busy loop.</description>
       <category>nodejs</category>
       <category>monitoring</category>
       <category>performance</category>

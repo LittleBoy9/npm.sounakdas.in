@@ -7,7 +7,7 @@
 # How to Add Ready-Made Tailwind CSS Components to a React App
 
 URL: https://npm.sounakdas.in/blog/add-tailwind-css-components-to-react
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: onyxkit
 
 **In short:** Install onyxkit, add presets: [onyxkit] and onyxkit’s dist files to your Tailwind CSS 3 config, and import onyxkit/styles once. You get 72 typed React components, themed with CSS variables and working with React 18 or 19.
@@ -111,7 +111,7 @@ export function InviteCard() {
 
 `Button` takes `variant` (`default`, `outline`, `ghost`, `destructive`), `size` (`sm`, `md`, `lg`) and `radius`. `Badge` variants are `default`, `secondary`, `outline`, `success`, `warning` and `destructive`. `Input` uses `inputSize` rather than `size`, so it doesn’t clash with the native attribute.
 
-Overlays are controlled components. `Dialog` takes `open` and `onClose`. It renders into a portal on `<body>`, traps focus, and closes on Escape or an overlay click:
+Overlays are controlled components. `Dialog` takes `open` and `onClose`. It renders into a portal on `<body>`, traps focus, takes its accessible name from `DialogTitle`, and closes on Escape or an overlay click. Use 0.4.0 or later: it added a `container` prop for portalling somewhere else, and fixed a bug where focus wasn’t moved into a dialog that opened after the page had rendered.
 
 ```tsx
 import { useState } from 'react';
@@ -166,7 +166,7 @@ For an app-wide brand, override the variables in your CSS. Any colour format wor
 }
 ```
 
-Hover and pressed states, the focus ring and the smaller radii are derived from these values, so one change cascades. For light mode, set `data-theme="light"` on `<html>` (or on any wrapper). The neutrals flip and your accent carries over.
+Hover and pressed states, the focus ring, the secondary accent (from 0.4.0) and the smaller radii are derived from these values, so one change cascades. For light mode, set `data-theme="light"` on `<html>` (or on any wrapper). The neutrals flip and your accent carries over.
 
 To theme a single subtree at runtime, use `ThemeProvider`:
 
@@ -187,7 +187,7 @@ export function BrandedSection() {
 }
 ```
 
-Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. For app-wide theming, the CSS-variable approach is simpler.
+Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. To make a `Dialog` follow the subtree’s theme, pass it a `container` element inside the provider (0.4.0 and later). For app-wide theming, the CSS-variable approach is simpler.
 
 > Real onyxkit components (Card, Input, Badge, Tabs, Switch, Button and a Dialog) inside a wrapper whose --onyx-accent and --onyx-radius you change with the swatches and slider, plus a data-theme="light" toggle. Every component, including hover states, focus rings and the portaled dialog, restyles live from those variables, and the panel shows the exact attributes applied.
 
@@ -518,7 +518,7 @@ Install it with `npm install motionchart motion`. The full prop reference for al
 # How to Automatically Capture Console Errors and Failed Requests for Bug Reports
 
 URL: https://npm.sounakdas.in/blog/capture-console-errors-failed-requests-bug-reports
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: ghostbug
 
 **In short:** Call ghostbug.init() in the browser and it records uncaught errors, console.error calls and failed fetch or XHR requests, each with the clicks and requests that led up to it. Export everything as a Markdown bug report; nothing is sent to a server.
@@ -567,7 +567,7 @@ ghostbug keeps two kinds of records. **Reports** are the bugs themselves. **Brea
 | `console.warn` | No | Yes |
 | `fetch` / XHR | Only on status 400+ or a failed request | Every completed request, with its status |
 | Clicks | No | CSS selector and up to 100 characters of the element’s text |
-| Typing (`input`/`change`) | No | Element tag, `id` and `type`. **Never the value.** |
+| Typing (`input`/`change`) | No | Element tag, `id` and `type`, one breadcrumb per field however many keys are pressed (0.2.1 and later). **Never the value.** |
 | Scroll, resize, back/forward, hash changes, tab visibility | No | Yes |
 | Long tasks of 50 ms or more | Yes, where the browser supports the Long Tasks API | Yes |
 | FCP, LCP, layout shifts above 0.1 | No | Yes |
@@ -575,7 +575,7 @@ ghostbug keeps two kinds of records. **Reports** are the bugs themselves. **Brea
 
 Every report also gets a `context` snapshot: URL, referrer, user agent, language, viewport, screen size and device pixel ratio.
 
-The wrappers it installs pass everything through. Your `console.error` still prints, and `fetch` still resolves with the same `Response` or rejects with the same error. `destroy()` puts the original functions back.
+The wrappers it installs pass everything through. Your `console.error` still prints, and `fetch` still resolves with the same `Response` or rejects with the same error. `destroy()` puts the original functions back, or, if other code has wrapped them since, leaves that code’s wrapper in place (0.2.1 and later).
 
 ## What a report looks like
 
@@ -723,7 +723,7 @@ By design. Warnings are kept as breadcrumbs, so they appear in the trail of the 
 
 ### Will it interfere with my fetch calls or other error handlers?
 
-It wraps `fetch`, `XMLHttpRequest.prototype.open`/`send`, `console.error`/`console.warn` and `window.onerror`. Responses, rejections and console output pass through unchanged, and an `onerror` handler you set before `init()` is still called. `destroy()` restores the originals. Initialise it before other code replaces those functions, so the chain stays intact.
+It wraps `fetch`, `XMLHttpRequest.prototype.open`/`send`, `console.error`/`console.warn` and `window.onerror`. Responses, rejections and console output pass through unchanged, and an `onerror` handler you set before `init()` is still called. `destroy()` restores the originals, except where other code has wrapped them after `init()`: from 0.2.1 it leaves those wrappers in place, so tearing ghostbug down doesn’t break another tool.
 
 ---
 
@@ -1587,10 +1587,10 @@ Install it with `npm install --save-dev changelog-from-commits`, or just try `np
 # How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal
 
 URL: https://npm.sounakdas.in/blog/monitor-nodejs-cpu-memory-event-loop-in-terminal
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: termiwatch
 
-**In short:** Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor.
+**In short:** Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Event loop delay is lag beyond the expected timer interval, so an idle app reads about 1 ms, and utilisation (ELU) is the clearest sign of a busy loop.
 
 Put `import "termiwatch/auto"` at the top of your entry file (or run `npx termiwatch server.js`), and when the app runs in a terminal it switches to a full-screen dashboard of CPU, memory, event loop delay and utilisation, GC pauses, HTTP requests and your own log output. It uses only Node.js built-in APIs, has zero dependencies, and needs no external service.
 
@@ -1600,7 +1600,7 @@ The rest of this guide covers the three ways to start it, how to read the number
 
 Most performance questions during development are small ones. Is memory climbing on every request? Did that new JSON transform block the event loop? Is the error count going up while I click around? Setting up a metrics backend to answer those is overkill, and `console.log(process.memoryUsage())` sprinkled through the code doesn’t show you a trend.
 
-[termiwatch](/packages/termiwatch) sits in the middle. It reads Node’s own instrumentation (`process.cpuUsage()`, `process.memoryUsage()`, `perf_hooks.monitorEventLoopDelay()`, `performance.eventLoopUtilization()`, GC performance entries and `v8.getHeapSpaceStatistics()`), counts HTTP requests by wrapping `http.createServer` and `https.createServer`, and draws it all with sparklines in the terminal you already have open.
+[termiwatch](/packages/termiwatch) sits in the middle. It reads Node’s own instrumentation (`process.cpuUsage()`, `process.memoryUsage()`, `performance.eventLoopUtilization()`, GC performance entries and `v8.getHeapSpaceStatistics()`), measures event loop lag with a small timer of its own, counts HTTP requests through Node’s `http.server.request.start` diagnostics channel, and draws it all with sparklines in the terminal you already have open.
 
 ## What you need
 
@@ -1615,7 +1615,7 @@ npm install termiwatch
 
 There are three ways in. Pick whichever needs the fewest changes to your project.
 
-**One import.** Make it the first import in your entry file, so it is loaded before your HTTP server is created:
+**One import.** Make it the first import in your entry file, so it starts collecting as soon as your app does:
 
 ```js
 import "termiwatch/auto" // or: require("termiwatch/auto")
@@ -1645,30 +1645,30 @@ const tw = startTermiwatch({
   showDashboard: true,   // draw the terminal UI (default true)
 })
 
-// later, if you need to: restores stdout/stderr and stops collecting
+// later, if you need to: restores stdout/stderr and stops collecting (HTTP counting included)
 stopTermiwatch()
 ```
 
-Here is part of a real frame from an Express 5 app that had just served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
+Here is part of a real frame from termiwatch 1.1.0 watching an Express 5 app, a few seconds after it served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
 
 ```text
 $ node server.js
- ⚡ termiwatch │ ● RUNNING │ PID 31072 │ v24.22.2 │ ↑ 4s │ express 5.3.0  ✔ 0 er…
+ ⚡ termiwatch │ ● RUNNING │ PID 24042 │ v24.22.2 │ ↑ 6s │ express 5.3.0  ✔ 0 er…
  Overview   Memory & GC   HTTP   Network & Workers   Logs  ← Tab →
 ┌──────────── EVENT LOOP ─────────────┐┌───────────────── GC ──────────────────┐
-│ 20.91ms p99:21.12ms  min:20.15ms  … ││ 5 pauses  avg:0.32ms  max:0.45ms  0/s │
-│ ELU 1% ░░░░░░░░░░░░░░░░░░░░ (0%=id… ││ minor:5                               │
+│ 1.03ms p99:1.34ms  min:0.16ms  max… ││ 4 pauses  avg:0.49ms  max:0.55ms  0/s │
+│ ELU 0% ░░░░░░░░░░░░░░░░░░░░ (0%=id… ││ minor:4                               │
 │                                     ││                                       │
-│                               ▁▇▇▇█ ││                                 ▁▇▇██ │
+│                             ▁█▅▄▅▄▄ ││                               ▁▇█████ │
 └─────────────────────────────────────┘└───────────────────────────────────────┘
 ┌─────────────── HTTP ────────────────┐┌─────────────── SYSTEM ────────────────┐
-│ 0 req/s  total:81  active:0  avg:2… ││ Handles 3 ~ stable  WriteStream:2 Se… │
-│ 200:41 500:40                       ││ Heap 18.5 MB/4.2 GB malloc:416.1 KB   │
+│ 0 req/s  total:81  active:0  avg:0… ││ Handles 3 ~ stable  WriteStream:2 Se… │
+│ 200:41 500:40                       ││ Heap 18.3 MB/4.2 GB malloc:416.1 KB   │
 │                                     ││ █████████████████████████████████████ │
-│                               ▁▁▁█▁ ││ ■new ■old ■code ■trusted              │
+│                             ▁▁█▁▁▁▁ ││ ■new ■old ■code ■trusted              │
 └─────────────────────────────────────┘└───────────────────────────────────────┘
 ┌──────────────────────────────────── LOGS ────────────────────────────────────┐
-│ 08:27:23 LOG listening on :3000                                              │
+│ 08:47:58 LOG listening on :3000                                              │
 ```
 
 Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memory & GC, HTTP, Network & Workers, and Logs. While the dashboard is up, your app’s stdout and stderr are captured into the Logs panel instead of scrolling past, and normal output comes back when termiwatch stops.
@@ -1679,13 +1679,13 @@ Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memo
 
 Two of the panels are easy to misread the first time.
 
-**CPU is a share of the whole machine.** The headline percentage is divided by the number of cores. On an 8-core laptop, a process pinning a single core reads about 12.5%. In a test where a timer blocked the loop for 80 ms out of every 100 ms, termiwatch reported CPU at 11.7% while event loop utilisation was 0.93. The `usr` and `sys` figures next to it are not divided.
+**CPU is a share of the whole machine.** The headline percentage is divided by the number of cores. On an 8-core laptop, a process pinning a single core reads about 12.5%. In a test where a timer blocked the loop for 80 ms out of every 100 ms, termiwatch reported CPU at 9.2–9.9% (with `usr` at 72–79%) while event loop utilisation held at 0.80. The `usr` and `sys` figures next to it are not divided.
 
-**Event loop delay includes the 20 ms sampling interval.** termiwatch uses `monitorEventLoopDelay({ resolution: 20 })`, and that histogram measures the full time between samples. So an idle process reads about 20 ms, as in the frame above. Treat 20 ms as the floor and watch how far above it the mean and p99 climb. In the blocking test, the mean jumped to 54 ms and p99 to about 101 ms.
+**Event loop delay is lag beyond the expected interval.** termiwatch arms its own timer about every 20 ms (jittered by ±25% so it can’t fall into step with periodic work) and records how much later than expected each one fires. An idle process reads about 1 ms, as in the frame above (0.91–1.25 ms mean over ten seconds of an idle script). In the blocking test, the mean moved between 35 and 64 ms from one refresh to the next (about 50 ms on average), p99 sat at about 81 ms, roughly the length of a block, and min stayed near zero, because a timer that comes due between blocks still fires on time. Versions before 1.1.0 used `perf_hooks.monitorEventLoopDelay()`, which counts the 20 ms interval itself, so if you’re on 1.0.x and an idle app reads about 20 ms, that’s why.
 
-For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is the clearer signal: it has no baseline to subtract.
+For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is still the clearest signal. Delay tells you how late timers ran, and its mean depends on where they happen to land; ELU is the share of time the loop spent running code, and it held steady at 1% idle and 80% in the blocking test.
 
-> termiwatch's event loop delay is the time between samples taken every 20 ms, so an idle process reads about 20 ms (20.91 ms mean, 21.12 ms p99) while ELU is 1%. When a task blocks 80 ms of every 100 ms, the next sample waits for it to finish: the mean jumps to 54 ms and p99 to about 101 ms, and ELU rises to 0.93 — a clearer signal with no 20 ms baseline to subtract.
+> termiwatch expects its timer to fire about every 20 ms and records lag as actual minus expected firing time. On an idle loop each timer fires on time, so lag is close to zero: about 1 ms mean, a p99 of 1–2 ms in most refreshes and ELU of 1% on the dashboard. When a task blocks 80 ms of every 100 ms, a timer that comes due mid-task can only fire when the task ends, so it records up to the full 80 ms, while one that lands between tasks still records about 0. The mean swings around 50 ms, p99 reads about 81 ms and ELU holds at 80%, which makes ELU the steadiest busy signal.
 
 
 The **Handles** line shows how many active handles (servers, sockets, streams and so on) the process holds, plus a trend (`stable`, `rising` or `falling`). A count that keeps rising across identical requests is a cheap early hint of a leak.
@@ -1723,15 +1723,15 @@ server.listen(3001, async () => {
 })
 ```
 
-Real output from that script:
+Real output from that script with termiwatch 1.1.0:
 
 ```text
 $ node metrics.js
 {
-  cpu: 16.3,
-  heapUsedMB: 11.3,
-  eventLoopP99: 19.91,
-  gcMaxPause: 0.45,
+  cpu: 19.1,
+  heapUsedMB: 11.4,
+  eventLoopP99: 3.02,
+  gcMaxPause: 0.63,
   totalRequests: 55,
   statusCodes: { '200': 50, '404': 5 },
   handlesTrend: 'stable'
@@ -1740,12 +1740,11 @@ $ node metrics.js
 
 The process exits normally once the server closes, because termiwatch’s timers are `unref()`’d and never keep Node alive on their own.
 
-Two things to know when polling. First, counters such as req/s, CPU and the event loop histogram measure the window **since the previous collection**, and termiwatch also collects internally every `refreshInterval`. Polling every 5 seconds gives you roughly the last second, not the last five. Second, when stdout is not a TTY (CI, Docker logs, output piped to a file), the dashboard is skipped automatically and your output passes through untouched, even with `showDashboard` left on.
+Two things to know when polling. First, counters such as req/s, CPU and the event loop delay figures measure the window **since the previous collection**, and termiwatch also collects internally every `refreshInterval`. Polling every 5 seconds gives you roughly the last second, not the last five. Second, when stdout is not a TTY (CI, Docker logs, output piped to a file), the dashboard is skipped automatically and your output passes through untouched, even with `showDashboard` left on.
 
 ## Gotchas
 
-- **ESM named imports of `createServer` aren’t counted.** termiwatch replaces `createServer` on the `http` module object. `import http from "node:http"` and frameworks that call `http.createServer()` (Express’s `app.listen()` does) are tracked. But `import { createServer } from "node:http"` binds the original function, so those requests are never counted. In a test, the first form counted 10 of 10 requests and the second counted 0.
-- **Import it first.** The HTTP and worker-thread hooks only see servers and workers created after termiwatch loads, which is why `termiwatch/auto` belongs at the very top.
+- **Load it first if you use worker threads.** HTTP requests are counted for every `http` and `https` server in the process, however and whenever it was created, including `import { createServer } from "node:http"` in ESM: in a test with 1.1.0, a named-import server created before `startTermiwatch()` and one created after counted 10 of 10 requests. The worker-thread hook, though, only sees workers created after termiwatch loads, which is why `termiwatch/auto` still belongs at the very top.
 - **Worker threads are tracked from the main thread.** Workers created with `new Worker()` after termiwatch loads show up with their own event loop utilisation and heap. You don’t need to change any code inside the workers.
 
 ## When to use something else
@@ -1760,7 +1759,7 @@ termiwatch is a live view for development. It doesn’t profile, store history o
 
 ### Does termiwatch slow down my app?
 
-It reads counters that Node already maintains, wraps each HTTP request handler once, and redraws at most once per `refreshInterval`. The package describes the overhead as minimal. If you plan to leave it on in a hot path, measure it in your own app first.
+It reads counters that Node already maintains, listens to Node’s HTTP diagnostics channel rather than wrapping your request handlers, runs one unref’d timer about every 20 ms to measure event loop lag, and redraws at most once per `refreshInterval`. The package describes the overhead as minimal. If you plan to leave it on in a hot path, measure it in your own app first.
 
 ### Does it work in Docker or CI?
 
@@ -1772,7 +1771,7 @@ The dashboard is meant for an interactive terminal. In production, use `startTer
 
 ### Which frameworks does it support?
 
-Any server created through Node’s `http.createServer` or `https.createServer`, which is what Express’s `app.listen()` calls. The header badge shows the framework it detected (Express, Fastify, Koa, Hapi, NestJS or Next.js) and runners such as nodemon, PM2, tsx and `node --watch`.
+Any server built on Node’s `http` or `https` module, however it was created: `http.createServer()` (which Express’s `app.listen()` calls), an ESM `import { createServer } from "node:http"`, `new http.Server()`, or a server that existed before termiwatch loaded. The header badge shows the framework it detected (Express, Fastify, Koa, Hapi, NestJS or Next.js) and runners such as nodemon, PM2, tsx and `node --watch`.
 
 ---
 
@@ -2019,7 +2018,7 @@ Install it with `npm install instaskeleton` and add `import 'instaskeleton/style
 # How to Build a Responsive Masonry Layout in React (and Virtualize It for Large Lists)
 
 URL: https://npm.sounakdas.in/blog/responsive-masonry-layout-react
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: smart-masonry-grid
 
 **In short:** Wrap your items in <Masonry> from smart-masonry-grid/react: it measures each item and places it in the shortest column, with responsive column counts and infinite scroll through onReachEnd. Use <VirtualMasonry> for thousands of items, keeping only the visible ones in the DOM.
@@ -2179,7 +2178,7 @@ In a quick test with 10,000 photos in an 800px-tall container, about 20 to 30 it
 
 ## Animations and layout callbacks
 
-`animate` fades and slides items in the first time they’re laid out. Pass `true` for the defaults (300ms, `ease-out`, 20px offset) or an object:
+`animate` fades and slides items in the first time they’re laid out. From 0.2.2 it’s skipped for visitors who have asked their system for reduced motion, so you don’t need to check that yourself. Pass `true` for the defaults (300ms, `ease-out`, 20px offset) or an object:
 
 ```tsx
 <Masonry animate={{ duration: 400, easing: 'ease-out', offset: 24 }}>{items}</Masonry>
@@ -2222,7 +2221,7 @@ Install it with `npm install smart-masonry-grid` and import from `smart-masonry-
 # How to Build a Lightroom-Style RGB Curves Editor in React
 
 URL: https://npm.sounakdas.in/blog/rgb-curves-editor-react
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: rgb-curve
 
 **In short:** Render <RGBCurve onChange={…} /> to get a Lightroom-style curves editor; every change gives you the control points and a 256-entry lookup table per channel. Run each pixel through those tables with applyLUT to grade an image on a canvas. Use rgb-curve 1.1.0 or later.
@@ -2275,6 +2274,7 @@ How the editor behaves, verified against the published code:
 - **Click** (or tap) anywhere on the graph to add a point there. Clicks within 5 units of an existing point’s x position are ignored.
 - **Drag** a point to move it, with a mouse, finger or pen. The drag keeps tracking if you move outside the graph. Points can’t be dragged past their neighbours, and the two end points stay pinned to x = 0 and x = 255 (you can still move them up and down).
 - **Double-click** a point to remove it. The end points can’t be removed.
+- **Use the keyboard** (1.2.0 and later). Tab moves through the channel tabs and the points, each of which is a slider for screen readers. The arrow keys move the focused point by 1, or by 10 with Shift. Delete or Backspace removes it, and Insert or `+` adds a new point halfway to the next one.
 - **Tabs** switch between Master, Red, Green and Blue. Hide them with `showTabs={false}`, or drive them yourself with `activeChannel` and `onChannelChange`.
 
 One detail that catches people out: **`onChange` only fires when the curve changes**, either from an edit or from a ref method. It doesn’t fire on mount. If you need the starting LUT, build it yourself with `generateLUT`, as in the next section.
@@ -2461,14 +2461,14 @@ Install it with `npm install rgb-curve`. There’s a [live demo](https://littleb
 # How to View and Search Node.js Logs in a Browser While You Develop
 
 URL: https://npm.sounakdas.in/blog/view-nodejs-logs-in-browser-ui
-Published: 2026-12-04 · Updated: 2026-12-06
+Published: 2026-12-04 · Updated: 2026-12-08
 Packages: dev-log-monitor
 
 **In short:** Add import 'dev-log-monitor/auto' to your entry file to capture console and logger output in a local web UI at localhost:3333, with live search, per-request trace IDs, parsed stack traces and breadcrumbs. It masks secrets, listens on localhost only and does nothing in production.
 
 Add `import 'dev-log-monitor/auto'` as the first line of your app’s entry file. In development it captures every `console.log`, `info`, `warn`, `error` and `debug` call, saves each one to `.dev-log/` as JSON Lines, and serves a live, filterable log viewer at `http://localhost:3333`. When `NODE_ENV=production` it does nothing.
 
-This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.1.0 or later.
+This guide shows the setup for Express and NestJS, what you get for each error, how to configure it, and what it does with secrets in your logs. It’s written for version 1.2.0 or later, which hides sensitive values completely by default.
 
 ## Why look at dev logs in a browser?
 
@@ -2631,9 +2631,9 @@ Logs are written to one file per day (`logs-YYYY-MM-DD.jsonl`), capped by defaul
 
 Two things matter once real data flows through your dev server.
 
-**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs and `Bearer` credentials. For a sensitive key, short values are replaced entirely, while longer ones keep their first and last two characters, so `hunter2` is stored as `hu***r2`. Pass `configureMasking({ fullMask: true })` to hide the whole value. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
+**Masking is on by default** and applies to every entry, whatever wrote it: `console.*`, `devLogger`, the Nest logger and wrapped loggers. It looks at sensitive key names in metadata (`password`, `token`, `apiKey`, `authorization`, `cookie`, `cardNumber`, `ssn` and similar, in any casing style), at the same keys written inside strings (`password=…`, `?api_key=…` in a URL, `"token":"…"` in JSON), and at value patterns such as card numbers, JWTs, email addresses and `Bearer` or `Basic` credentials of any length. A value under a sensitive key is replaced with a fixed-length `********`, so not even its length is stored. If you’d rather see enough to tell values apart, `configureMasking({ fullMask: false })` keeps the first and last two characters instead, so `hunter2` is stored as `hu***r2`. Masking is pattern matching, not a guarantee, so treat `.dev-log/` as sensitive anyway.
 
-> dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` keeps only its first and last two characters (`hunter2` → `hu***r2`, or `*******` with `fullMask: true`), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
+> dev-log-monitor masks every entry before it is stored and shown. A sensitive key like `password` is replaced with a fixed-length mask (`hunter2` → `********`, or `hu***r2` with the `fullMask: false` opt-in), a sensitive key inside a string is redacted (`?api_key=sk_live_123` → `?api_key=[REDACTED]`), value patterns catch credentials and emails (`Authorization: Bearer …` → `Authorization: [REDACTED_CREDENTIAL]`, `ada@example.com` → `ada***@example.com`), and non-sensitive fields such as `id: 7` are kept.
 
 
 **The UI only listens on `127.0.0.1`.** It has no login and shows everything your app logs, so other machines can’t open it unless you set `DEV_LOG_HOST=0.0.0.0`. That’s useful when the app runs in a container you browse to from the host, but keep it on a trusted network.

@@ -5,8 +5,9 @@ import './masking-pipeline.css'
 /**
  * "How it works" diagram for the dev-log-monitor post's "Secrets and the UI"
  * section. Three log calls pass through the masker before they are stored and
- * shown. Every output string below was produced by dev-log-monitor 1.1.0's own
- * masker (maskData), including the fullMask variant.
+ * shown. Every output string below was produced by dev-log-monitor 1.2.0's own
+ * masker (maskData): sensitive keys are fully masked by default, and the partial
+ * variant is the configureMasking({ fullMask: false }) opt-in.
  */
 
 type Rule = 'key' | 'pair' | 'pattern'
@@ -19,7 +20,7 @@ const rules: Array<{ id: Rule; name: string; detail: string }> = [
 
 type Seg =
   | string
-  | { orig: string; out: string; fullOut?: string; rule: Rule }
+  | { orig: string; out: string; partialOut?: string; rule: Rule }
   | { kept: string }
 
 type Entry = { id: string; source: string; step: number; call: Seg[]; stored: Seg[] }
@@ -33,7 +34,7 @@ const entries: Entry[] = [
       "console.log('login', { email: '",
       { orig: 'ada@example.com', out: 'ada***@example.com', rule: 'pattern' },
       "', password: '",
-      { orig: 'hunter2', out: 'hu***r2', fullOut: '*******', rule: 'key' },
+      { orig: 'hunter2', out: '********', partialOut: 'hu***r2', rule: 'key' },
       "', ",
       { kept: 'id: 7' },
       ' })',
@@ -42,7 +43,7 @@ const entries: Entry[] = [
       "login { email: '",
       { orig: 'ada@example.com', out: 'ada***@example.com', rule: 'pattern' },
       "', password: '",
-      { orig: 'hunter2', out: 'hu***r2', fullOut: '*******', rule: 'key' },
+      { orig: 'hunter2', out: '********', partialOut: 'hu***r2', rule: 'key' },
       "', ",
       { kept: 'id: 7' },
       ' }',
@@ -81,8 +82,8 @@ function labelFor(step: number, full: boolean): string {
       return 'Three log calls, as your app writes them.'
     case 1:
       return full
-        ? 'password is a sensitive key. With configureMasking({ fullMask: true }) the whole value is hidden: *******. The email matches a value pattern; id: 7 isn’t sensitive and is kept.'
-        : 'password is a sensitive key: longer values keep their first and last two characters, so hunter2 is stored as hu***r2. The email matches a value pattern; id: 7 isn’t sensitive and is kept.'
+        ? 'password is a sensitive key, so its whole value is replaced with a fixed-length ********, which hides its length too. The email matches a value pattern; id: 7 isn’t sensitive and is kept.'
+        : 'With configureMasking({ fullMask: false }), sensitive values keep their first and last two characters, so hunter2 is stored as hu***r2. The email matches a value pattern; id: 7 isn’t sensitive and is kept.'
     case 2:
       return 'api_key= inside a string (here a URL query) counts as a sensitive key too, so its value becomes [REDACTED].'
     case 3:
@@ -112,7 +113,7 @@ function renderSegs(segs: Seg[], mode: 'call' | 'stored', processed: boolean, fu
     }
     return (
       <span key={i} className={`mkp-masked rule-${s.rule}`}>
-        {full && s.fullOut ? s.fullOut : s.out}
+        {!full && s.partialOut ? s.partialOut : s.out}
         <span className={`mkp-tag rule-${s.rule}`}>{ruleLabel[s.rule]}</span>
       </span>
     )
@@ -125,7 +126,7 @@ export default function MaskingPipeline() {
   const reduced = usePrefersReducedMotion()
   const { step: autoStep, restart } = useStepper(STEPS, { active: inView, intervalMs: 2300 })
   const [manual, setManual] = useState<number | null>(null)
-  const [full, setFull] = useState(false)
+  const [full, setFull] = useState(true)
 
   const step = manual ?? (reduced ? LAST : autoStep)
   const active = new Set(firing[step] ?? [])
@@ -183,11 +184,11 @@ export default function MaskingPipeline() {
 
       <div className="mkp-controls">
         <div className="mkp-toggle" role="group" aria-label="Masking style for sensitive keys">
-          <button type="button" className="mkp-seg" aria-pressed={!full} onClick={() => setFull(false)}>
-            partial (default)
-          </button>
           <button type="button" className="mkp-seg" aria-pressed={full} onClick={() => setFull(true)}>
-            fullMask: true
+            full (default)
+          </button>
+          <button type="button" className="mkp-seg" aria-pressed={!full} onClick={() => setFull(false)}>
+            fullMask: false
           </button>
         </div>
         <div className="mkp-buttons">

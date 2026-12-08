@@ -142,14 +142,16 @@ export function PackagePage({ packages, site }: PackagePageProps) {
             >
               View on npm
             </a>
-            <a
-              href={pkg.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="modal-link github-link"
-            >
-              Source Code
-            </a>
+            {pkg.github && (
+              <a
+                href={pkg.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="modal-link github-link"
+              >
+                Source Code
+              </a>
+            )}
             {pkg.homepage && (
               <a
                 href={pkg.homepage}

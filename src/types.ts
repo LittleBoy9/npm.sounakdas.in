@@ -8,7 +8,8 @@ export interface Package {
   license: string
   tags: string[]
   npm: string
-  github: string
+  /** Omit while the repository is private, so the site never links to a 404. */
+  github?: string
   homepage?: string
   publishedAt: string
   color: string

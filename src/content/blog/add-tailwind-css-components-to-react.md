@@ -2,7 +2,7 @@
 title: "How to Add Ready-Made Tailwind CSS Components to a React App"
 description: "Set up onyxkit in a Tailwind CSS 3 project: the preset and content glob it needs, the token stylesheet, theming with CSS variables, light mode and Next.js."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [onyxkit]
 tags: [react, tailwindcss, ui-components, theming, nextjs]
 tldr: "Install onyxkit, add presets: [onyxkit] and onyxkit’s dist files to your Tailwind CSS 3 config, and import onyxkit/styles once. You get 72 typed React components, themed with CSS variables and working with React 18 or 19."
@@ -108,7 +108,7 @@ export function InviteCard() {
 
 `Button` takes `variant` (`default`, `outline`, `ghost`, `destructive`), `size` (`sm`, `md`, `lg`) and `radius`. `Badge` variants are `default`, `secondary`, `outline`, `success`, `warning` and `destructive`. `Input` uses `inputSize` rather than `size`, so it doesn’t clash with the native attribute.
 
-Overlays are controlled components. `Dialog` takes `open` and `onClose`. It renders into a portal on `<body>`, traps focus, and closes on Escape or an overlay click:
+Overlays are controlled components. `Dialog` takes `open` and `onClose`. It renders into a portal on `<body>`, traps focus, takes its accessible name from `DialogTitle`, and closes on Escape or an overlay click. Use 0.4.0 or later: it added a `container` prop for portalling somewhere else, and fixed a bug where focus wasn’t moved into a dialog that opened after the page had rendered.
 
 ```tsx
 import { useState } from 'react';
@@ -163,7 +163,7 @@ For an app-wide brand, override the variables in your CSS. Any colour format wor
 }
 ```
 
-Hover and pressed states, the focus ring and the smaller radii are derived from these values, so one change cascades. For light mode, set `data-theme="light"` on `<html>` (or on any wrapper). The neutrals flip and your accent carries over.
+Hover and pressed states, the focus ring, the secondary accent (from 0.4.0) and the smaller radii are derived from these values, so one change cascades. For light mode, set `data-theme="light"` on `<html>` (or on any wrapper). The neutrals flip and your accent carries over.
 
 To theme a single subtree at runtime, use `ThemeProvider`:
 
@@ -184,7 +184,7 @@ export function BrandedSection() {
 }
 ```
 
-Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. For app-wide theming, the CSS-variable approach is simpler.
+Two things to know. `ThemeProvider` renders a wrapper `<div>` with **every** token written as an inline variable, merged with the dark defaults. Inside it, a `data-theme="light"` on `<html>` no longer applies, so put the attribute on an element inside the provider instead. And overlays like `Dialog` portal to `<body>`, outside that `<div>`, so they keep the root theme. To make a `Dialog` follow the subtree’s theme, pass it a `container` element inside the provider (0.4.0 and later). For app-wide theming, the CSS-variable approach is simpler.
 
 ```demo onyxkit-playground title="Theme onyxkit with CSS variables"
 Real onyxkit components (Card, Input, Badge, Tabs, Switch, Button and a Dialog) inside a wrapper whose --onyx-accent and --onyx-radius you change with the swatches and slider, plus a data-theme="light" toggle. Every component, including hover states, focus rings and the portaled dialog, restyles live from those variables, and the panel shows the exact attributes applied.

@@ -68,204 +68,153 @@
   outline-offset: 2px;
 }
 
-/* ── Timeline ─────────────────────────────────── */
+/* ── Timeline (SVG, x positions in % of the track) ── */
 
 .eld-timeline {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.85rem 1rem 0.6rem;
+  gap: 0.5rem;
+  padding: 0.85rem 1.1rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--bg-secondary);
 }
 
-.eld-row {
-  display: grid;
-  grid-template-columns: 5.2rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.6rem;
+.eld-svg {
+  display: block;
+  overflow: visible;
 }
 
 .eld-row-label {
-  font: 600 0.72rem var(--font-mono);
-  color: var(--text-muted);
-  text-align: right;
-}
-
-.eld-track {
-  position: relative;
-  height: 28px;
+  font: 600 11px var(--font-mono);
+  fill: var(--text-muted);
 }
 
 .eld-loop {
-  border-radius: 7px;
-  background: var(--bg-tertiary);
-  overflow: hidden;
+  fill: var(--bg-tertiary);
 }
 
 .eld-idle-text {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 500 0.72rem var(--font-mono);
-  color: var(--text-muted);
+  font: 500 11px var(--font-mono);
+  fill: var(--text-muted);
 }
 
 .eld-busy {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--accent) 22%, transparent) 0 6px,
-    color-mix(in srgb, var(--accent) 14%, transparent) 6px 12px
-  );
-  border-left: 2px solid var(--accent);
-  border-right: 2px solid var(--accent);
-  transition: width 0.21s linear;
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.eld-busy-edge {
+  fill: var(--accent);
 }
 
 .eld-busy-text {
-  font: 700 0.74rem var(--font-mono);
-  color: var(--accent-dark);
-  white-space: nowrap;
+  font: 700 11.5px var(--font-mono);
+  fill: var(--accent-dark);
   animation: eld-fade 0.3s ease both;
 }
 
-.eld-samples {
-  height: 22px;
+.eld-axis-line {
+  stroke: color-mix(in srgb, var(--text-muted) 30%, transparent);
+  stroke-width: 1;
 }
 
-.eld-samples::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: color-mix(in srgb, var(--text-muted) 30%, transparent);
+.eld-lag-line {
+  stroke: var(--eld-delay);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
-.eld-tick,
+.eld-fired,
 .eld-due {
-  position: absolute;
-  top: 50%;
-  width: 11px;
-  height: 11px;
-  margin: -5.5px 0 0 -5.5px;
-  border-radius: 50%;
+  transform-box: fill-box;
+  transform-origin: center;
   transform: scale(0);
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-.eld-tick {
-  z-index: 2;
-  background: var(--eld-tick);
-  box-shadow: 0 0 0 2px var(--bg-secondary);
+.eld-fired {
+  fill: var(--eld-tick);
+  stroke: var(--bg-secondary);
+  stroke-width: 2;
 }
 
 .eld-due {
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border: 1.5px dashed color-mix(in srgb, var(--eld-tick) 55%, transparent);
-  background: var(--bg-secondary);
+  fill: var(--bg-secondary);
+  stroke: color-mix(in srgb, var(--eld-tick) 60%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.5 2;
 }
 
-.eld-tick.is-shown,
+.eld-fired.is-shown,
 .eld-due.is-shown {
   transform: scale(1);
 }
 
+.eld-lag {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.eld-lag.is-shown {
+  opacity: 1;
+}
+
+.eld-lag-bar {
+  fill: var(--eld-delay);
+}
+
+.eld-lag-text {
+  font: 600 11px var(--font-mono);
+  fill: var(--eld-tick);
+}
+
+.eld-lag.is-late .eld-lag-text {
+  font-weight: 800;
+  fill: var(--eld-delay-ink);
+}
+
+.eld-axis-text {
+  font: 500 11px var(--font-mono);
+  fill: var(--text-muted);
+}
+
 .eld-playhead {
-  position: absolute;
-  z-index: 3;
-  top: -40px;
-  bottom: -34px;
-  width: 2px;
-  margin-left: -1px;
-  background: color-mix(in srgb, var(--accent) 65%, transparent);
-  border-radius: 2px;
-  transition: left 0.21s linear;
+  stroke: color-mix(in srgb, var(--accent) 65%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
   pointer-events: none;
 }
 
-.eld-gaps {
-  height: 26px;
-}
-
-.eld-gap {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+.eld-demo .eld-legend {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  opacity: 0;
-  transform: translateY(-3px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.eld-gap::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 3px;
-  height: 6px;
-  border: 1.5px solid color-mix(in srgb, var(--eld-tick) 55%, transparent);
-  border-top: none;
-  border-radius: 0 0 3px 3px;
-}
-
-.eld-gap.is-shown {
-  opacity: 1;
-  transform: none;
-}
-
-.eld-gap-text {
-  font: 600 0.74rem/1 var(--font-mono);
-  color: var(--eld-tick);
-  white-space: nowrap;
-}
-
-.eld-gap.is-long::before {
-  border-color: var(--eld-delay);
-  border-width: 2px;
-}
-
-.eld-gap.is-long .eld-gap-text {
-  font-weight: 800;
-  color: var(--eld-delay-ink);
-}
-
-.eld-axis-row .eld-row-label {
-  visibility: hidden;
-}
-
-.eld-axis {
-  position: relative;
-  height: 1rem;
-}
-
-.eld-axis span {
-  position: absolute;
-  transform: translateX(-50%);
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin: 0;
   font: 500 0.72rem var(--font-mono);
   color: var(--text-muted);
-  white-space: nowrap;
 }
 
-.eld-axis span:first-child { transform: none; }
-.eld-axis span:last-child { transform: translateX(-100%); }
+.eld-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.eld-key-fired,
+.eld-key-due {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.eld-key-fired {
+  background: var(--eld-tick);
+}
+
+.eld-key-due {
+  border: 1.5px dashed color-mix(in srgb, var(--eld-tick) 60%, transparent);
+}
 
 /* ── Note + meters ────────────────────────────── */
 
@@ -284,7 +233,7 @@
 }
 
 .eld-meter {
-  padding: 0.6rem 0.7rem 0.75rem;
+  padding: 0.6rem 0.7rem 0.55rem;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg-secondary);
@@ -313,6 +262,7 @@
 .eld-meter-value {
   font: 700 0.95rem var(--font-mono);
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .eld-meter-bar {
@@ -320,11 +270,13 @@
   height: 0.6rem;
   border-radius: 999px;
   background: var(--bg-tertiary);
+  overflow: hidden;
 }
 
 .eld-meter-fill {
   position: absolute;
   inset: 0 auto 0 0;
+  min-width: 0;
   border-radius: inherit;
   background: var(--eld-delay);
   transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -334,31 +286,10 @@
   background: var(--accent);
 }
 
-.eld-meter-floor {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--eld-tick);
-  border-radius: 1px;
-}
-
-.eld-meter-floor span {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  font: 500 0.74rem var(--font-mono);
+.eld-demo .eld-meter-range {
+  margin-top: 0.35rem;
+  font: 500 0.72rem var(--font-mono);
   color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.eld-meter + .eld-meter .eld-meter-floor span {
-  display: none;
-}
-
-.eld-meter.kind-delay {
-  padding-bottom: 1.15rem;
 }
 
 .eld-demo .eld-foot {
@@ -374,21 +305,7 @@
 
 @media (max-width: 560px) {
   .eld-timeline {
-    padding: 0.75rem 0.7rem 0.55rem;
-  }
-  .eld-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.2rem;
-  }
-  .eld-row-label {
-    text-align: left;
-  }
-  .eld-axis-row .eld-row-label {
-    display: none;
-  }
-  .eld-playhead {
-    top: -50px;
-    bottom: -44px;
+    padding: 0.75rem 0.85rem 0.55rem;
   }
   .eld-meters {
     grid-template-columns: minmax(0, 1fr);
@@ -403,33 +320,8 @@
   }
 }
 
-.eld-demo .eld-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1.1rem;
-  margin: 0.15rem 0 0;
-  font: 500 0.72rem var(--font-mono);
-  color: var(--text-muted);
-}
-
-.eld-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.eld-key-tick,
-.eld-key-due {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.eld-key-tick {
-  background: var(--eld-tick);
-}
-
-.eld-key-due {
-  border: 1.5px dashed color-mix(in srgb, var(--eld-tick) 55%, transparent);
+@media (max-width: 420px) {
+  .eld-wide {
+    display: none;
+  }
 }

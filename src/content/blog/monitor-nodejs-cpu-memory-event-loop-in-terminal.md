@@ -2,10 +2,10 @@
 title: "How to Monitor Node.js CPU, Memory and Event Loop Lag in the Terminal"
 description: "Add one import and get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic for your Node.js app. No agent, no browser, no account."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [termiwatch]
 tags: [nodejs, monitoring, performance, event-loop, cli]
-tldr: "Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Watch event loop utilisation: the delay figure includes a 20 ms sampling floor."
+tldr: "Add import 'termiwatch/auto' or run npx termiwatch app.js to get a live terminal dashboard of CPU, memory, event loop, GC and HTTP traffic, using only Node’s built-in APIs. Event loop delay is lag beyond the expected timer interval, so an idle app reads about 1 ms, and utilisation (ELU) is the clearest sign of a busy loop."
 ---
 
 Put `import "termiwatch/auto"` at the top of your entry file (or run `npx termiwatch server.js`), and when the app runs in a terminal it switches to a full-screen dashboard of CPU, memory, event loop delay and utilisation, GC pauses, HTTP requests and your own log output. It uses only Node.js built-in APIs, has zero dependencies, and needs no external service.
@@ -16,7 +16,7 @@ The rest of this guide covers the three ways to start it, how to read the number
 
 Most performance questions during development are small ones. Is memory climbing on every request? Did that new JSON transform block the event loop? Is the error count going up while I click around? Setting up a metrics backend to answer those is overkill, and `console.log(process.memoryUsage())` sprinkled through the code doesn’t show you a trend.
 
-[termiwatch](/packages/termiwatch) sits in the middle. It reads Node’s own instrumentation (`process.cpuUsage()`, `process.memoryUsage()`, `perf_hooks.monitorEventLoopDelay()`, `performance.eventLoopUtilization()`, GC performance entries and `v8.getHeapSpaceStatistics()`), counts HTTP requests by wrapping `http.createServer` and `https.createServer`, and draws it all with sparklines in the terminal you already have open.
+[termiwatch](/packages/termiwatch) sits in the middle. It reads Node’s own instrumentation (`process.cpuUsage()`, `process.memoryUsage()`, `performance.eventLoopUtilization()`, GC performance entries and `v8.getHeapSpaceStatistics()`), measures event loop lag with a small timer of its own, counts HTTP requests through Node’s `http.server.request.start` diagnostics channel, and draws it all with sparklines in the terminal you already have open.
 
 ## What you need
 
@@ -31,7 +31,7 @@ npm install termiwatch
 
 There are three ways in. Pick whichever needs the fewest changes to your project.
 
-**One import.** Make it the first import in your entry file, so it is loaded before your HTTP server is created:
+**One import.** Make it the first import in your entry file, so it starts collecting as soon as your app does:
 
 ```js
 import "termiwatch/auto" // or: require("termiwatch/auto")
@@ -61,30 +61,30 @@ const tw = startTermiwatch({
   showDashboard: true,   // draw the terminal UI (default true)
 })
 
-// later, if you need to: restores stdout/stderr and stops collecting
+// later, if you need to: restores stdout/stderr and stops collecting (HTTP counting included)
 stopTermiwatch()
 ```
 
-Here is part of a real frame from an Express 5 app that had just served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
+Here is part of a real frame from termiwatch 1.1.0 watching an Express 5 app, a few seconds after it served 41 successful requests and 40 deliberate 500s (the CPU and memory panels above it are trimmed):
 
 ```terminal title="node server.js — termiwatch dashboard"
 $ node server.js
- ⚡ termiwatch │ [[green|● RUNNING]] │ PID 31072 │ v24.22.2 │ ↑ 4s │ express 5.3.0  ✔ 0 er…
+ ⚡ termiwatch │ [[green|● RUNNING]] │ PID 24042 │ v24.22.2 │ ↑ 6s │ express 5.3.0  ✔ 0 er…
  Overview   Memory & GC   HTTP   Network & Workers   Logs  ← Tab →
 ┌──────────── EVENT LOOP ─────────────┐┌───────────────── GC ──────────────────┐
-│ 20.91ms p99:21.12ms  min:20.15ms  … ││ 5 pauses  avg:0.32ms  max:0.45ms  0/s │
-│ ELU 1% ░░░░░░░░░░░░░░░░░░░░ (0%=id… ││ minor:5                               │
+│ 1.03ms p99:1.34ms  min:0.16ms  max… ││ 4 pauses  avg:0.49ms  max:0.55ms  0/s │
+│ ELU 0% ░░░░░░░░░░░░░░░░░░░░ (0%=id… ││ minor:4                               │
 │                                     ││                                       │
-│                               ▁▇▇▇█ ││                                 ▁▇▇██ │
+│                             ▁█▅▄▅▄▄ ││                               ▁▇█████ │
 └─────────────────────────────────────┘└───────────────────────────────────────┘
 ┌─────────────── HTTP ────────────────┐┌─────────────── SYSTEM ────────────────┐
-│ 0 req/s  total:81  active:0  avg:2… ││ Handles 3 ~ stable  WriteStream:2 Se… │
-│ 200:41 500:40                       ││ Heap 18.5 MB/4.2 GB malloc:416.1 KB   │
+│ 0 req/s  total:81  active:0  avg:0… ││ Handles 3 ~ stable  WriteStream:2 Se… │
+│ 200:41 500:40                       ││ Heap 18.3 MB/4.2 GB malloc:416.1 KB   │
 │                                     ││ █████████████████████████████████████ │
-│                               ▁▁▁█▁ ││ ■new ■old ■code ■trusted              │
+│                             ▁▁█▁▁▁▁ ││ ■new ■old ■code ■trusted              │
 └─────────────────────────────────────┘└───────────────────────────────────────┘
 ┌──────────────────────────────────── LOGS ────────────────────────────────────┐
-│ 08:27:23 LOG listening on :3000                                              │
+│ 08:47:58 LOG listening on :3000                                              │
 ```
 
 Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memory & GC, HTTP, Network & Workers, and Logs. While the dashboard is up, your app’s stdout and stderr are captured into the Logs panel instead of scrolling past, and normal output comes back when termiwatch stops.
@@ -96,14 +96,14 @@ Press **Tab** (and **Shift+Tab**) to move between the five views: Overview, Memo
 
 Two of the panels are easy to misread the first time.
 
-**CPU is a share of the whole machine.** The headline percentage is divided by the number of cores. On an 8-core laptop, a process pinning a single core reads about 12.5%. In a test where a timer blocked the loop for 80 ms out of every 100 ms, termiwatch reported CPU at 11.7% while event loop utilisation was 0.93. The `usr` and `sys` figures next to it are not divided.
+**CPU is a share of the whole machine.** The headline percentage is divided by the number of cores. On an 8-core laptop, a process pinning a single core reads about 12.5%. In a test where a timer blocked the loop for 80 ms out of every 100 ms, termiwatch reported CPU at 9.2–9.9% (with `usr` at 72–79%) while event loop utilisation held at 0.80. The `usr` and `sys` figures next to it are not divided.
 
-**Event loop delay includes the 20 ms sampling interval.** termiwatch uses `monitorEventLoopDelay({ resolution: 20 })`, and that histogram measures the full time between samples. So an idle process reads about 20 ms, as in the frame above. Treat 20 ms as the floor and watch how far above it the mean and p99 climb. In the blocking test, the mean jumped to 54 ms and p99 to about 101 ms.
+**Event loop delay is lag beyond the expected interval.** termiwatch arms its own timer about every 20 ms (jittered by ±25% so it can’t fall into step with periodic work) and records how much later than expected each one fires. An idle process reads about 1 ms, as in the frame above (0.91–1.25 ms mean over ten seconds of an idle script). In the blocking test, the mean moved between 35 and 64 ms from one refresh to the next (about 50 ms on average), p99 sat at about 81 ms, roughly the length of a block, and min stayed near zero, because a timer that comes due between blocks still fires on time. Versions before 1.1.0 used `perf_hooks.monitorEventLoopDelay()`, which counts the 20 ms interval itself, so if you’re on 1.0.x and an idle app reads about 20 ms, that’s why.
 
-For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is the clearer signal: it has no baseline to subtract.
+For a plain “is my event loop busy?” number, **ELU** (event loop utilisation, 0–100%) is still the clearest signal. Delay tells you how late timers ran, and its mean depends on where they happen to land; ELU is the share of time the loop spent running code, and it held steady at 1% idle and 80% in the blocking test.
 
-```demo event-loop-delay title="Why an idle app reads ~20 ms"
-termiwatch's event loop delay is the time between samples taken every 20 ms, so an idle process reads about 20 ms (20.91 ms mean, 21.12 ms p99) while ELU is 1%. When a task blocks 80 ms of every 100 ms, the next sample waits for it to finish: the mean jumps to 54 ms and p99 to about 101 ms, and ELU rises to 0.93 — a clearer signal with no 20 ms baseline to subtract.
+```demo event-loop-delay title="How termiwatch measures event loop lag"
+termiwatch expects its timer to fire about every 20 ms and records lag as actual minus expected firing time. On an idle loop each timer fires on time, so lag is close to zero: about 1 ms mean, a p99 of 1–2 ms in most refreshes and ELU of 1% on the dashboard. When a task blocks 80 ms of every 100 ms, a timer that comes due mid-task can only fire when the task ends, so it records up to the full 80 ms, while one that lands between tasks still records about 0. The mean swings around 50 ms, p99 reads about 81 ms and ELU holds at 80%, which makes ELU the steadiest busy signal.
 ```
 
 The **Handles** line shows how many active handles (servers, sockets, streams and so on) the process holds, plus a trend (`stable`, `rising` or `falling`). A count that keeps rising across identical requests is a cheap early hint of a leak.
@@ -141,15 +141,15 @@ server.listen(3001, async () => {
 })
 ```
 
-Real output from that script:
+Real output from that script with termiwatch 1.1.0:
 
 ```terminal title="node metrics.js"
 $ node metrics.js
 {
-  cpu: 16.3,
-  heapUsedMB: 11.3,
-  eventLoopP99: 19.91,
-  gcMaxPause: 0.45,
+  cpu: 19.1,
+  heapUsedMB: 11.4,
+  eventLoopP99: 3.02,
+  gcMaxPause: 0.63,
   totalRequests: 55,
   statusCodes: { '200': 50, '404': 5 },
   handlesTrend: 'stable'
@@ -158,12 +158,11 @@ $ node metrics.js
 
 The process exits normally once the server closes, because termiwatch’s timers are `unref()`’d and never keep Node alive on their own.
 
-Two things to know when polling. First, counters such as req/s, CPU and the event loop histogram measure the window **since the previous collection**, and termiwatch also collects internally every `refreshInterval`. Polling every 5 seconds gives you roughly the last second, not the last five. Second, when stdout is not a TTY (CI, Docker logs, output piped to a file), the dashboard is skipped automatically and your output passes through untouched, even with `showDashboard` left on.
+Two things to know when polling. First, counters such as req/s, CPU and the event loop delay figures measure the window **since the previous collection**, and termiwatch also collects internally every `refreshInterval`. Polling every 5 seconds gives you roughly the last second, not the last five. Second, when stdout is not a TTY (CI, Docker logs, output piped to a file), the dashboard is skipped automatically and your output passes through untouched, even with `showDashboard` left on.
 
 ## Gotchas
 
-- **ESM named imports of `createServer` aren’t counted.** termiwatch replaces `createServer` on the `http` module object. `import http from "node:http"` and frameworks that call `http.createServer()` (Express’s `app.listen()` does) are tracked. But `import { createServer } from "node:http"` binds the original function, so those requests are never counted. In a test, the first form counted 10 of 10 requests and the second counted 0.
-- **Import it first.** The HTTP and worker-thread hooks only see servers and workers created after termiwatch loads, which is why `termiwatch/auto` belongs at the very top.
+- **Load it first if you use worker threads.** HTTP requests are counted for every `http` and `https` server in the process, however and whenever it was created, including `import { createServer } from "node:http"` in ESM: in a test with 1.1.0, a named-import server created before `startTermiwatch()` and one created after counted 10 of 10 requests. The worker-thread hook, though, only sees workers created after termiwatch loads, which is why `termiwatch/auto` still belongs at the very top.
 - **Worker threads are tracked from the main thread.** Workers created with `new Worker()` after termiwatch loads show up with their own event loop utilisation and heap. You don’t need to change any code inside the workers.
 
 ## When to use something else
@@ -178,7 +177,7 @@ termiwatch is a live view for development. It doesn’t profile, store history o
 
 ### Does termiwatch slow down my app?
 
-It reads counters that Node already maintains, wraps each HTTP request handler once, and redraws at most once per `refreshInterval`. The package describes the overhead as minimal. If you plan to leave it on in a hot path, measure it in your own app first.
+It reads counters that Node already maintains, listens to Node’s HTTP diagnostics channel rather than wrapping your request handlers, runs one unref’d timer about every 20 ms to measure event loop lag, and redraws at most once per `refreshInterval`. The package describes the overhead as minimal. If you plan to leave it on in a hot path, measure it in your own app first.
 
 ### Does it work in Docker or CI?
 
@@ -190,7 +189,7 @@ The dashboard is meant for an interactive terminal. In production, use `startTer
 
 ### Which frameworks does it support?
 
-Any server created through Node’s `http.createServer` or `https.createServer`, which is what Express’s `app.listen()` calls. The header badge shows the framework it detected (Express, Fastify, Koa, Hapi, NestJS or Next.js) and runners such as nodemon, PM2, tsx and `node --watch`.
+Any server built on Node’s `http` or `https` module, however it was created: `http.createServer()` (which Express’s `app.listen()` calls), an ESM `import { createServer } from "node:http"`, `new http.Server()`, or a server that existed before termiwatch loaded. The header badge shows the framework it detected (Express, Fastify, Koa, Hapi, NestJS or Next.js) and runners such as nodemon, PM2, tsx and `node --watch`.
 
 ---
 

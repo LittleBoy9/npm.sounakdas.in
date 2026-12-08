@@ -2,7 +2,7 @@
 title: "How to Automatically Capture Console Errors and Failed Requests for Bug Reports"
 description: "Record JavaScript errors, console errors, failed fetch/XHR calls and the clicks before them in the browser, then export a Markdown bug report. No backend."
 date: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-08
 packages: [ghostbug]
 tags: [debugging, javascript, frontend, qa, error-tracking]
 tldr: "Call ghostbug.init() in the browser and it records uncaught errors, console.error calls and failed fetch or XHR requests, each with the clicks and requests that led up to it. Export everything as a Markdown bug report; nothing is sent to a server."
@@ -52,7 +52,7 @@ ghostbug keeps two kinds of records. **Reports** are the bugs themselves. **Brea
 | `console.warn` | No | Yes |
 | `fetch` / XHR | Only on status 400+ or a failed request | Every completed request, with its status |
 | Clicks | No | CSS selector and up to 100 characters of the element’s text |
-| Typing (`input`/`change`) | No | Element tag, `id` and `type`. **Never the value.** |
+| Typing (`input`/`change`) | No | Element tag, `id` and `type`, one breadcrumb per field however many keys are pressed (0.2.1 and later). **Never the value.** |
 | Scroll, resize, back/forward, hash changes, tab visibility | No | Yes |
 | Long tasks of 50 ms or more | Yes, where the browser supports the Long Tasks API | Yes |
 | FCP, LCP, layout shifts above 0.1 | No | Yes |
@@ -60,7 +60,7 @@ ghostbug keeps two kinds of records. **Reports** are the bugs themselves. **Brea
 
 Every report also gets a `context` snapshot: URL, referrer, user agent, language, viewport, screen size and device pixel ratio.
 
-The wrappers it installs pass everything through. Your `console.error` still prints, and `fetch` still resolves with the same `Response` or rejects with the same error. `destroy()` puts the original functions back.
+The wrappers it installs pass everything through. Your `console.error` still prints, and `fetch` still resolves with the same `Response` or rejects with the same error. `destroy()` puts the original functions back, or, if other code has wrapped them since, leaves that code’s wrapper in place (0.2.1 and later).
 
 ## What a report looks like
 
@@ -209,7 +209,7 @@ By design. Warnings are kept as breadcrumbs, so they appear in the trail of the 
 
 ### Will it interfere with my fetch calls or other error handlers?
 
-It wraps `fetch`, `XMLHttpRequest.prototype.open`/`send`, `console.error`/`console.warn` and `window.onerror`. Responses, rejections and console output pass through unchanged, and an `onerror` handler you set before `init()` is still called. `destroy()` restores the originals. Initialise it before other code replaces those functions, so the chain stays intact.
+It wraps `fetch`, `XMLHttpRequest.prototype.open`/`send`, `console.error`/`console.warn` and `window.onerror`. Responses, rejections and console output pass through unchanged, and an `onerror` handler you set before `init()` is still called. `destroy()` restores the originals, except where other code has wrapped them after `init()`: from 0.2.1 it leaves those wrappers in place, so tearing ghostbug down doesn’t break another tool.
 
 ---
 

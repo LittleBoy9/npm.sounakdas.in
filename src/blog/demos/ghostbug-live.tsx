@@ -33,9 +33,9 @@ function titleOf(report: BugReport): string {
   const p = report.payload
   switch (p.kind) {
     case 'error': {
-      // window.onerror messages already read "Uncaught TypeError: …" in Chrome.
-      const name = p.name || 'Error'
-      return p.message.includes(name) ? p.message : `${name}: ${p.message}`
+      // Since ghostbug 0.2.1, payload.message is the bare message (no "Uncaught"
+      // or type prefix), so the type is added exactly once here.
+      return `${p.name || 'Error'}: ${p.message}`
     }
     case 'console':
       return `console.${p.level}(${p.args.join(', ')})`
